@@ -6,6 +6,7 @@ Quy uoc: moi tinh nang = 1 nhanh feat/<ten>, merge ve main khi build/test OK.
 ==============================================================
 
 P1
+  P1 hoan tat: 2026-11-28 (Google auth + trains + home + delivery accounts)
   [x] feat/google-auth-api (BE)
       POST /auth/google, GoogleSubject, PasswordHash nullable
       Khong con /auth/register; Passenger tu tao lan dau Google login
@@ -20,7 +21,7 @@ P1
   [x] feat/flutter-home (FE)
       Home: chon toa/ga, hien thi availability
       Phu thuoc: feat/train-availability
-  [ ] (integration) Shared model + API client/error handling + router
+  [x] (integration) Shared model + API client/error handling + router
       Phu thuoc: BE cac P
   [ ] (integration) Test golden path end-to-end
       Phu thuoc: Tat ca

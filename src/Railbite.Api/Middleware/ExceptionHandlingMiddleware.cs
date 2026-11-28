@@ -44,6 +44,7 @@ public class ExceptionHandlingMiddleware
             StatusCodes.Status403Forbidden => "Forbidden",
             StatusCodes.Status404NotFound => "Not Found",
             StatusCodes.Status409Conflict => "Conflict",
+            StatusCodes.Status503ServiceUnavailable => "Service Unavailable",
             _ => "Internal Server Error"
         };
 

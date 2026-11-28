@@ -18,11 +18,13 @@ public class AuthController : ControllerBase
         _auth = auth;
     }
 
-    [HttpPost("register")]
+    [HttpPost("google")]
     [AllowAnonymous]
-    public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request, CancellationToken ct)
+    public async Task<ActionResult<AuthResponse>> GoogleLogin(
+        GoogleLoginRequest request,
+        CancellationToken ct)
     {
-        var response = await _auth.RegisterAsync(request, ct);
+        var response = await _auth.GoogleLoginAsync(request, ct);
         return Ok(response);
     }
 

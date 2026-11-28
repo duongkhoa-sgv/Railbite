@@ -6,16 +6,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/network/api_client.dart';
 import '../data/auth_api.dart';
+import '../data/google_auth_service.dart';
 import '../models/auth_response.dart';
 import '../models/user_profile.dart';
 
 class AuthProvider extends ChangeNotifier {
-  AuthProvider({AuthApi? api}) : _api = api ?? AuthApi();
+  AuthProvider({AuthApi? api, GoogleAuthService? googleAuth})
+    : _api = api ?? AuthApi(),
+      _googleAuth = googleAuth ?? GoogleAuthService();
 
   static const _tokenKey = 'auth_token';
   static const _userKey = 'auth_user';
 
   final AuthApi _api;
+  final GoogleAuthService _googleAuth;
 
   String? _token;
   UserProfile? _user;
@@ -78,24 +82,20 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> register({
-    required String name,
-    required String email,
-    required String phone,
-    required String password,
-    String? address,
-  }) async {
+  Future<bool> loginWithGoogle() async {
     _setBusy(true);
     try {
-      final response = await _api.register(
-        name: name.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        password: password,
-        address: (address == null || address.trim().isEmpty) ? null : address.trim(),
-      );
+      final idToken = await _googleAuth.signIn();
+      if (idToken == null) {
+        return false;
+      }
+
+      final response = await _api.googleLogin(idToken: idToken);
       await _apply(response);
       return true;
+    } on GoogleAuthException catch (error) {
+      _error = error.message;
+      return false;
     } catch (error) {
       _error = _message(error);
       return false;
@@ -105,6 +105,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    await _googleAuth.signOut();
     await _clearSession();
     notifyListeners();
   }

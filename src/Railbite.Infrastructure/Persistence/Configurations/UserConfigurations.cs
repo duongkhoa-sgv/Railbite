@@ -14,7 +14,11 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         b.Property(x => x.Email).IsRequired().HasMaxLength(200);
         b.HasIndex(x => x.Email).IsUnique();
         b.Property(x => x.Phone).HasMaxLength(30);
-        b.Property(x => x.PasswordHash).IsRequired();
+        b.Property(x => x.PasswordHash);
+        b.Property(x => x.GoogleSubject).HasMaxLength(255);
+        b.HasIndex(x => x.GoogleSubject)
+            .IsUnique()
+            .HasFilter("[GoogleSubject] IS NOT NULL");
         b.Property(x => x.Role).HasConversion<string>().HasMaxLength(30);
     }
 }

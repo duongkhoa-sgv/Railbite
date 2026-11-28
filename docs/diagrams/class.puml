@@ -29,7 +29,8 @@ abstract class User {
   +string Name
   +string Email
   +string Phone
-  +string PasswordHash
+  +string? PasswordHash
+  +string? GoogleSubject
   +UserRole Role
   +bool IsActive
   +DateTime CreatedAt

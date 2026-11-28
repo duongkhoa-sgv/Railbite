@@ -2,10 +2,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/screens/login_screen.dart';
-import '../../features/auth/screens/register_screen.dart';
+import '../../features/auth/screens/passenger_login_screen.dart';
+import '../../features/auth/screens/staff_login_screen.dart';
 import '../../features/auth/state/auth_provider.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/home/screens/role_home_page.dart';
+import '../../features/restaurant/screens/delivery_persons_screen.dart';
 
 GoRouter createRouter(AuthProvider auth) {
   return GoRouter(
@@ -17,7 +19,7 @@ GoRouter createRouter(AuthProvider auth) {
       }
 
       final location = state.matchedLocation;
-      final isAuthRoute = location == '/login' || location == '/register';
+      final isAuthRoute = location.startsWith('/login');
 
       if (!auth.isAuthenticated) {
         return isAuthRoute ? null : '/login';
@@ -25,6 +27,19 @@ GoRouter createRouter(AuthProvider auth) {
 
       if (isAuthRoute || location == '/') {
         return _homeForRole(auth.user?.role);
+      }
+
+      final role = auth.user?.role;
+      if (role != null &&
+          location.startsWith('/restaurant') &&
+          role != 'Restaurant') {
+        return _homeForRole(role);
+      }
+      if (role != null && location == '/delivery' && role != 'DeliveryPerson') {
+        return _homeForRole(role);
+      }
+      if (role != null && location == '/home' && role != 'Passenger') {
+        return _homeForRole(role);
       }
 
       return null;
@@ -37,10 +52,16 @@ GoRouter createRouter(AuthProvider auth) {
       GoRoute(
         path: '/login',
         builder: (context, state) => const LoginScreen(),
-      ),
-      GoRoute(
-        path: '/register',
-        builder: (context, state) => const RegisterScreen(),
+        routes: [
+          GoRoute(
+            path: 'passenger',
+            builder: (context, state) => const PassengerLoginScreen(),
+          ),
+          GoRoute(
+            path: 'staff',
+            builder: (context, state) => const StaffLoginScreen(),
+          ),
+        ],
       ),
       GoRoute(
         path: '/home',
@@ -49,6 +70,10 @@ GoRouter createRouter(AuthProvider auth) {
       GoRoute(
         path: '/restaurant',
         builder: (context, state) => const RoleHomePage(role: 'Restaurant'),
+      ),
+      GoRoute(
+        path: '/restaurant/delivery-persons',
+        builder: (context, state) => const RestaurantDeliveryPersonsScreen(),
       ),
       GoRoute(
         path: '/delivery',

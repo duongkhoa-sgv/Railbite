@@ -20,22 +20,10 @@ class AuthApi {
     return AuthResponse.fromJson(response.data ?? const <String, dynamic>{});
   }
 
-  Future<AuthResponse> register({
-    required String name,
-    required String email,
-    required String phone,
-    required String password,
-    String? address,
-  }) async {
+  Future<AuthResponse> googleLogin({required String idToken}) async {
     final response = await _dio.post<Map<String, dynamic>>(
-      '/auth/register',
-      data: {
-        'name': name,
-        'email': email,
-        'phone': phone,
-        'password': password,
-        'address': address,
-      },
+      '/auth/google',
+      data: {'idToken': idToken},
     );
     return AuthResponse.fromJson(response.data ?? const <String, dynamic>{});
   }

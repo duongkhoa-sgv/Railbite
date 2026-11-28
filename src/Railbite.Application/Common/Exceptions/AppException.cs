@@ -37,3 +37,10 @@ public sealed class ConflictException : AppException
     {
     }
 }
+
+public sealed class ServiceUnavailableException : AppException
+{
+    public ServiceUnavailableException(string message) : base(message, 503)
+    {
+    }
+}

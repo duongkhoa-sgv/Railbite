@@ -1,4 +1,6 @@
+using Google.Apis.Auth;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Railbite.Application.Auth;
 using Railbite.Application.Auth.Dtos;
 using Railbite.Application.Common.Exceptions;
@@ -12,44 +14,113 @@ public class AuthService : IAuthService
 {
     private readonly AppDbContext _db;
     private readonly ITokenService _tokens;
+    private readonly IOptions<GoogleAuthOptions> _google;
 
-    public AuthService(AppDbContext db, ITokenService tokens)
+    public AuthService(
+        AppDbContext db,
+        ITokenService tokens,
+        IOptions<GoogleAuthOptions> google)
     {
         _db = db;
         _tokens = tokens;
+        _google = google;
     }
 
-    public async Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken ct = default)
+    public async Task<AuthResponse> GoogleLoginAsync(
+        GoogleLoginRequest request,
+        CancellationToken ct = default)
     {
-        var email = request.Email.Trim().ToLowerInvariant();
-
-        if (await _db.Users.AnyAsync(u => u.Email == email, ct))
+        var clientId = _google.Value.WebClientId;
+        if (string.IsNullOrWhiteSpace(clientId))
         {
-            throw new ConflictException("Email is already registered.");
+            throw new ServiceUnavailableException("Google:WebClientId is not configured.");
         }
 
-        var passenger = new Passenger
+        GoogleJsonWebSignature.Payload payload;
+        try
         {
-            Name = request.Name.Trim(),
-            Email = email,
-            Phone = request.Phone.Trim(),
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
-            Role = UserRole.Passenger,
-            Address = string.IsNullOrWhiteSpace(request.Address) ? null : request.Address.Trim()
-        };
+            payload = await GoogleJsonWebSignature.ValidateAsync(
+                request.IdToken,
+                new GoogleJsonWebSignature.ValidationSettings
+                {
+                    Audience = new[] { clientId }
+                });
+        }
+        catch (Exception)
+        {
+            throw new UnauthorizedException("Google token is invalid.");
+        }
 
-        passenger.Wallet = new Wallet { PassengerId = passenger.Id, Balance = 0m };
-        passenger.Cart = new Cart { PassengerId = passenger.Id };
+        if (!payload.EmailVerified
+            || string.IsNullOrWhiteSpace(payload.Email)
+            || string.IsNullOrWhiteSpace(payload.Subject))
+        {
+            throw new UnauthorizedException("Google account email is not verified.");
+        }
 
-        _db.Passengers.Add(passenger);
-        await _db.SaveChangesAsync(ct);
+        var email = payload.Email.Trim().ToLowerInvariant();
+        var subject = payload.Subject.Trim();
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.GoogleSubject == subject, ct);
 
-        var (token, expires) = _tokens.CreateToken(passenger);
+        if (user is not null && user is not Passenger)
+        {
+            throw new ConflictException(
+                "This Google account belongs to a staff account.");
+        }
+
+        if (user is null)
+        {
+            user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
+            if (user is not null)
+            {
+                if (user is not Passenger)
+                {
+                    throw new ConflictException(
+                        "This email belongs to a staff account. Use email and password to sign in.");
+                }
+
+                if (!string.IsNullOrWhiteSpace(user.GoogleSubject))
+                {
+                    throw new ConflictException("This email is linked to another Google account.");
+                }
+
+                user.GoogleSubject = subject;
+            }
+        }
+
+        if (user is null)
+        {
+            var passenger = new Passenger
+            {
+                Name = string.IsNullOrWhiteSpace(payload.Name) ? email : payload.Name.Trim(),
+                Email = email,
+                Phone = string.Empty,
+                GoogleSubject = subject,
+                Role = UserRole.Passenger
+            };
+            passenger.Wallet = new Wallet { PassengerId = passenger.Id, Balance = 0m };
+            passenger.Cart = new Cart { PassengerId = passenger.Id };
+
+            _db.Passengers.Add(passenger);
+            await _db.SaveChangesAsync(ct);
+            user = passenger;
+        }
+        else
+        {
+            if (!user.IsActive)
+            {
+                throw new UnauthorizedException("Account is disabled.");
+            }
+
+            await _db.SaveChangesAsync(ct);
+        }
+
+        var (token, expires) = _tokens.CreateToken(user);
         return new AuthResponse
         {
             Token = token,
             ExpiresAtUtc = expires,
-            User = MapProfile(passenger, passenger.Wallet.Balance)
+            User = MapProfile(user, await GetWalletBalanceAsync(user, ct))
         };
     }
 
@@ -58,7 +129,9 @@ public class AuthService : IAuthService
         var email = request.Email.Trim().ToLowerInvariant();
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
 
-        if (user is null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
+        if (user is null
+            || string.IsNullOrWhiteSpace(user.PasswordHash)
+            || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
         {
             throw new UnauthorizedException();
         }
@@ -94,6 +167,12 @@ public class AuthService : IAuthService
     {
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct)
             ?? throw new NotFoundException("User not found.");
+
+        if (string.IsNullOrWhiteSpace(user.PasswordHash)
+            || !string.IsNullOrWhiteSpace(user.GoogleSubject))
+        {
+            throw new AppValidationException("Google accounts cannot change password.");
+        }
 
         if (!BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash))
         {

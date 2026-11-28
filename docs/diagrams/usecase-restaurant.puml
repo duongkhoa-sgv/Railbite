@@ -1,8 +1,8 @@
 @startuml RailbiteRestaurantUseCases
-title Railbite — Restaurant (Admin) Use Cases
+title Railbite — Restaurant Use Cases
 left to right direction
 
-actor "Restaurant Staff\n(Admin merged)" as R
+actor "Restaurant" as R
 
 rectangle "Railbite — Restaurant Module" {
   usecase "Login" as UC0
@@ -21,8 +21,9 @@ rectangle "Railbite — Restaurant Module" {
   usecase "View All Orders" as UC7
   usecase "Filter Orders by Date" as UC8
 
-  usecase "Manage Delivery Person" as UC9
-  usecase "Add / Update / Delete / View\nDelivery Person" as UC9a
+  usecase "Manage Delivery Person Accounts" as UC9
+  usecase "Create / Update / View\nDelivery Person" as UC9a
+  usecase "Reset Password / Lock / Unlock\nDelivery Person" as UC9b
 
   usecase "Manage Trains" as UC10
   usecase "Add / Update / Delete / View Train" as UC10a
@@ -51,6 +52,7 @@ UC2 ..> UC5
 UC7 ..> UC8 : <<extend>>
 
 UC9 <.. UC9a : <<extend>>
+UC9 <.. UC9b : <<extend>>
 UC10 <.. UC10a : <<extend>>
 UC11 <.. UC11a : <<extend>>
 @enduml

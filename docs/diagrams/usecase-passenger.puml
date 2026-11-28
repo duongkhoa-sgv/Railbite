@@ -5,10 +5,8 @@ left to right direction
 actor "Passenger" as P
 
 rectangle "Railbite — Passenger Module" {
-  usecase "Register" as UC1
-  usecase "Login" as UC2
+  usecase "Login with Google" as UC2
   usecase "View / Update Profile" as UC3
-  usecase "Change Password" as UC4
 
   usecase "Check Train & Drop Station\nAvailability" as UC5
   usecase "Browse / Search / Filter Food" as UC6
@@ -26,10 +24,8 @@ rectangle "Railbite — Passenger Module" {
   usecase "View Transactions\n(Debit / Credit)" as UC16
 }
 
-P --> UC1
 P --> UC2
 P --> UC3
-P --> UC4
 P --> UC5
 P --> UC6
 P --> UC7

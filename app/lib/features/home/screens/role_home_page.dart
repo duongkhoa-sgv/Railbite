@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -34,6 +35,14 @@ class RoleHomePage extends StatelessWidget {
             Text('Xin chào, ${auth.user?.name ?? ''}'),
             const SizedBox(height: 8),
             Text('Vai trò: ${auth.user?.role ?? role}'),
+            if (role == 'Restaurant') ...[
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: () => context.push('/restaurant/delivery-persons'),
+                icon: const Icon(Icons.delivery_dining),
+                label: const Text('Quản lý tài khoản giao hàng'),
+              ),
+            ],
           ],
         ),
       ),

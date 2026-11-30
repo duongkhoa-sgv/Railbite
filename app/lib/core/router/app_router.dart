@@ -5,6 +5,7 @@ import '../../features/auth/screens/login_screen.dart';
 import '../../features/auth/screens/passenger_login_screen.dart';
 import '../../features/auth/screens/staff_login_screen.dart';
 import '../../features/auth/state/auth_provider.dart';
+import '../../features/delivery/screens/delivery_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/home/screens/role_home_page.dart';
 import '../../features/restaurant/screens/delivery_persons_screen.dart';
@@ -76,8 +77,12 @@ GoRouter createRouter(AuthProvider auth) {
         builder: (context, state) => const RestaurantDeliveryPersonsScreen(),
       ),
       GoRoute(
+        path: '/restaurant/deliveries',
+        builder: (context, state) => const DeliveryScreen(role: 'Restaurant'),
+      ),
+      GoRoute(
         path: '/delivery',
-        builder: (context, state) => const RoleHomePage(role: 'DeliveryPerson'),
+        builder: (context, state) => const DeliveryScreen(role: 'DeliveryPerson'),
       ),
     ],
   );

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/state/auth_provider.dart';
+import 'features/delivery/state/delivery_provider.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,18 +21,21 @@ class RailbiteApp extends StatefulWidget {
 
 class _RailbiteAppState extends State<RailbiteApp> {
   late final AuthProvider _auth;
+  late final DeliveryProvider _delivery;
   late final GoRouter _router;
 
   @override
   void initState() {
     super.initState();
     _auth = AuthProvider();
+    _delivery = DeliveryProvider();
     _router = createRouter(_auth);
     _auth.bootstrap();
   }
 
   @override
   void dispose() {
+    _delivery.dispose();
     _auth.dispose();
     super.dispose();
   }
@@ -40,11 +44,14 @@ class _RailbiteAppState extends State<RailbiteApp> {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider<AuthProvider>.value(
       value: _auth,
-      child: MaterialApp.router(
-        title: 'Railbite',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        routerConfig: _router,
+      child: ChangeNotifierProvider<DeliveryProvider>.value(
+        value: _delivery,
+        child: MaterialApp.router(
+          title: 'Railbite',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          routerConfig: _router,
+        ),
       ),
     );
   }

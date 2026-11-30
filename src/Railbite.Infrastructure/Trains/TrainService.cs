@@ -38,6 +38,82 @@ public class TrainService : ITrainService
         return MapTrain(train);
     }
 
+    public async Task<TrainDto> CreateTrainAsync(CreateTrainRequest request, CancellationToken ct = default)
+    {
+        var trainNumber = request.TrainNumber.Trim();
+        var trainName = request.TrainName.Trim();
+
+        if (string.IsNullOrWhiteSpace(trainNumber))
+            throw new AppValidationException("Train number is required.");
+
+        if (string.IsNullOrWhiteSpace(trainName))
+            throw new AppValidationException("Train name is required.");
+
+        var duplicated = await _db.Trains
+            .AnyAsync(t => t.TrainNumber == trainNumber, ct);
+        if (duplicated)
+            throw new ConflictException($"Train number '{trainNumber}' already exists.");
+
+        var train = new Train
+        {
+            Id = Guid.NewGuid(),
+            TrainNumber = trainNumber,
+            TrainName = trainName
+        };
+
+        _db.Trains.Add(train);
+        await _db.SaveChangesAsync(ct);
+
+        return MapTrain(train);
+    }
+
+    public async Task<TrainDto> UpdateTrainAsync(Guid id, UpdateTrainRequest request, CancellationToken ct = default)
+    {
+        var train = await _db.Trains
+            .Include(t => t.Stops)
+            .FirstOrDefaultAsync(t => t.Id == id, ct)
+            ?? throw new NotFoundException("Train not found.");
+
+        var trainNumber = request.TrainNumber.Trim();
+        var trainName = request.TrainName.Trim();
+
+        if (string.IsNullOrWhiteSpace(trainNumber))
+            throw new AppValidationException("Train number is required.");
+
+        if (string.IsNullOrWhiteSpace(trainName))
+            throw new AppValidationException("Train name is required.");
+
+        var duplicated = await _db.Trains
+            .AnyAsync(t => t.Id != id && t.TrainNumber == trainNumber, ct);
+        if (duplicated)
+            throw new ConflictException($"Train number '{trainNumber}' already exists.");
+
+        train.TrainNumber = trainNumber;
+        train.TrainName = trainName;
+
+        await _db.SaveChangesAsync(ct);
+
+        return MapTrain(train);
+    }
+
+    public async Task DeleteTrainAsync(Guid id, CancellationToken ct = default)
+    {
+        var train = await _db.Trains
+            .Include(t => t.Stops)
+            .Include(t => t.Tickets)
+            .FirstOrDefaultAsync(t => t.Id == id, ct)
+            ?? throw new NotFoundException("Train not found.");
+
+        if (train.Tickets.Count > 0)
+            throw new ConflictException("Cannot delete train because tickets are associated with it.");
+
+        if (train.Stops.Count > 0)
+            _db.TrainStops.RemoveRange(train.Stops);
+
+        _db.Trains.Remove(train);
+        await _db.SaveChangesAsync(ct);
+    }
+
     public async Task<IReadOnlyList<TrainStopDto>> GetStopsAsync(Guid trainId, CancellationToken ct = default)
     {
         var exists = await _db.Trains.AnyAsync(t => t.Id == trainId, ct);
@@ -53,6 +129,81 @@ public class TrainService : ITrainService
             .ToListAsync(ct);
 
         return stops.Select(MapStop).ToList();
+    }
+
+    public async Task<TrainStopDto> AddStopAsync(Guid trainId, CreateTrainStopRequest request, CancellationToken ct = default)
+    {
+        var exists = await _db.Trains.AnyAsync(t => t.Id == trainId, ct);
+        if (!exists)
+            throw new NotFoundException("Train not found.");
+
+        var stationName = request.StationName.Trim();
+        if (string.IsNullOrWhiteSpace(stationName))
+            throw new AppValidationException("Station name is required.");
+
+        if (request.StopOrder <= 0)
+            throw new AppValidationException("Stop order must be greater than 0.");
+
+        var duplicateOrder = await _db.TrainStops
+            .AnyAsync(s => s.TrainId == trainId && s.StopOrder == request.StopOrder, ct);
+        if (duplicateOrder)
+            throw new ConflictException($"Stop order {request.StopOrder} already exists for this train.");
+
+        var stop = new TrainStop
+        {
+            Id = Guid.NewGuid(),
+            TrainId = trainId,
+            StationName = stationName,
+            StopOrder = request.StopOrder,
+            ArrivalTime = request.ArrivalTime,
+            DepartureTime = request.DepartureTime,
+            IsDeliveryAvailable = request.IsDeliveryAvailable
+        };
+
+        _db.TrainStops.Add(stop);
+        await _db.SaveChangesAsync(ct);
+
+        return MapStop(stop);
+    }
+
+    public async Task<TrainStopDto> UpdateStopAsync(
+        Guid trainId, Guid stopId, UpdateTrainStopRequest request, CancellationToken ct = default)
+    {
+        var stop = await _db.TrainStops
+            .FirstOrDefaultAsync(s => s.TrainId == trainId && s.Id == stopId, ct)
+            ?? throw new NotFoundException("Train stop not found.");
+
+        var stationName = request.StationName.Trim();
+        if (string.IsNullOrWhiteSpace(stationName))
+            throw new AppValidationException("Station name is required.");
+
+        if (request.StopOrder <= 0)
+            throw new AppValidationException("Stop order must be greater than 0.");
+
+        var duplicateOrder = await _db.TrainStops
+            .AnyAsync(s => s.TrainId == trainId && s.Id != stopId && s.StopOrder == request.StopOrder, ct);
+        if (duplicateOrder)
+            throw new ConflictException($"Stop order {request.StopOrder} already exists for this train.");
+
+        stop.StationName = stationName;
+        stop.StopOrder = request.StopOrder;
+        stop.ArrivalTime = request.ArrivalTime;
+        stop.DepartureTime = request.DepartureTime;
+        stop.IsDeliveryAvailable = request.IsDeliveryAvailable;
+
+        await _db.SaveChangesAsync(ct);
+
+        return MapStop(stop);
+    }
+
+    public async Task DeleteStopAsync(Guid trainId, Guid stopId, CancellationToken ct = default)
+    {
+        var stop = await _db.TrainStops
+            .FirstOrDefaultAsync(s => s.TrainId == trainId && s.Id == stopId, ct)
+            ?? throw new NotFoundException("Train stop not found.");
+
+        _db.TrainStops.Remove(stop);
+        await _db.SaveChangesAsync(ct);
     }
 
     public async Task<IReadOnlyList<AvailabilityDto>> GetAvailabilityAsync(Guid trainId, CancellationToken ct = default)

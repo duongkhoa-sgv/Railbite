@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -190,16 +191,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     width: double.infinity,
                     child: FilledButton.icon(
                       onPressed: _selectedStop!.isDeliveryAvailable
-                          ? () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Đặt món tại ${_selectedStop!.stationName} '
-                                    '— tính năng đặt món đang được hoàn thiện.',
-                                  ),
-                                ),
-                              );
-                            }
+                          ? () => context.push(Uri(path: '/home/foods', queryParameters: {'station': _selectedStop!.stationName}).toString())
                           : null,
                       icon: const Icon(Icons.restaurant),
                       label: Text(

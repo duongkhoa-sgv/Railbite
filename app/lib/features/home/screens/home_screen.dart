@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/state_views.dart';
 import '../../auth/state/auth_provider.dart';
 import '../data/trains_api.dart';
 import '../models/train.dart';
@@ -30,6 +31,11 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  Future<void> _refresh() async {
+    _reload();
+    await _trainsFuture;
+  }
+
   void _selectStop(TrainStop stop) {
     setState(() => _selectedStop = stop);
   }
@@ -39,6 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final auth = context.watch<AuthProvider>();
     final user = auth.user;
     final balance = user?.walletBalance;
+    final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
@@ -53,75 +60,154 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: FutureBuilder<List<Train>>(
-        future: _trainsFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
+      body: RefreshIndicator(
+        onRefresh: _refresh,
+        child: FutureBuilder<List<Train>>(
+          future: _trainsFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-          if (snapshot.hasError) {
-            return _ErrorView(onRetry: _reload);
-          }
+            if (snapshot.hasError) {
+              return ErrorState(
+                message: 'Không tải được danh sách tàu.',
+                onRetry: _reload,
+              );
+            }
 
-          final trains = snapshot.data ?? const <Train>[];
-          if (trains.isEmpty) {
-            return const Center(child: Text('Chưa có chuyến tàu nào.'));
-          }
+            final trains = snapshot.data ?? const <Train>[];
+            if (trains.isEmpty) {
+              return const EmptyState(
+                icon: Icons.train,
+                message: 'Chưa có chuyến tàu nào.',
+              );
+            }
 
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Card(
-                child: ListTile(
-                  leading: const CircleAvatar(child: Icon(Icons.person)),
-                  title: Text(user?.name ?? 'Hành khách'),
-                  subtitle: Text(user?.email ?? ''),
-                  trailing: balance == null
-                      ? null
-                      : Text('${balance.toStringAsFixed(0)} đ'),
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor: colors.primaryContainer,
+                          foregroundColor: colors.onPrimaryContainer,
+                          child: const Icon(Icons.person),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                user?.name ?? 'Hành khách',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                user?.email ?? '',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(color: colors.onSurfaceVariant),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (balance != null) ...[
+                          const SizedBox(width: 12),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                'Số dư',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(color: colors.onSurfaceVariant),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${balance.toStringAsFixed(0)} đ',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleMedium
+                                    ?.copyWith(
+                                      color: colors.primary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Chọn ga nhận món',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              ...trains.map(
-                (train) => _TrainCard(
-                  train: train,
-                  selectedStop: _selectedStop,
-                  onSelect: _selectStop,
+                const SizedBox(height: 24),
+                Text(
+                  'Chọn ga nhận món',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
+                const SizedBox(height: 12),
+                ...trains.map(
+                  (train) => _TrainCard(
+                    train: train,
+                    selectedStop: _selectedStop,
+                    onSelect: _selectStop,
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
       bottomNavigationBar: _selectedStop == null
           ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: FilledButton.icon(
-                  onPressed: _selectedStop!.isDeliveryAvailable
-                      ? () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                'Đặt món tại ${_selectedStop!.stationName} '
-                                '(mở ở P2)',
-                              ),
-                            ),
-                          );
-                        }
-                      : null,
-                  icon: const Icon(Icons.restaurant),
-                  label: Text(
-                    _selectedStop!.isDeliveryAvailable
-                        ? 'Đặt món tại ${_selectedStop!.stationName}'
-                        : 'Ga này không hỗ trợ giao món',
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.surface,
+                border: Border(
+                  top: BorderSide(
+                    color: colors.outlineVariant.withValues(alpha: 0.5),
+                  ),
+                ),
+              ),
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _selectedStop!.isDeliveryAvailable
+                          ? () {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Đặt món tại ${_selectedStop!.stationName} '
+                                    '— tính năng đặt món đang được hoàn thiện.',
+                                  ),
+                                ),
+                              );
+                            }
+                          : null,
+                      icon: const Icon(Icons.restaurant),
+                      label: Text(
+                        _selectedStop!.isDeliveryAvailable
+                            ? 'Đặt món tại ${_selectedStop!.stationName}'
+                            : 'Ga này không hỗ trợ giao món',
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -143,18 +229,30 @@ class _TrainCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '${train.trainNumber} · ${train.trainName}',
-              style: const TextStyle(fontWeight: FontWeight.bold),
+            Row(
+              children: [
+                Icon(Icons.train, size: 20, color: colors.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '${train.trainNumber} · ${train.trainName}',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -168,31 +266,6 @@ class _TrainCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.cloud_off, size: 56),
-          const SizedBox(height: 12),
-          const Text('Không tải được danh sách tàu.'),
-          const SizedBox(height: 12),
-          OutlinedButton(
-            onPressed: onRetry,
-            child: const Text('Thử lại'),
-          ),
-        ],
       ),
     );
   }

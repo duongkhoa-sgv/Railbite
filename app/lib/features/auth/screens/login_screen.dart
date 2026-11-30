@@ -6,44 +6,71 @@ class LoginScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Railbite')),
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Icon(Icons.train, size: 64),
-                const SizedBox(height: 12),
-                Text(
-                  'Railbite',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Chọn loại tài khoản để đăng nhập',
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-                _RoleOption(
-                  icon: Icons.person,
-                  title: 'Hành khách',
-                  subtitle: 'Đăng nhập bằng tài khoản Google',
-                  onTap: () => context.push('/login/passenger'),
-                ),
-                const SizedBox(height: 12),
-                _RoleOption(
-                  icon: Icons.storefront,
-                  title: 'Quán / Giao hàng',
-                  subtitle: 'Đăng nhập bằng email và mật khẩu',
-                  onTap: () => context.push('/login/staff'),
-                ),
-              ],
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: SizedBox(
+              width: double.infinity,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Align(
+                    alignment: Alignment.center,
+                    child: Container(
+                      width: 88,
+                      height: 88,
+                      decoration: BoxDecoration(
+                        color: colors.primaryContainer,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: Icon(
+                        Icons.train,
+                        size: 48,
+                        color: colors.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Railbite',
+                    textAlign: TextAlign.center,
+                    style: text.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Chọn loại tài khoản để đăng nhập',
+                    textAlign: TextAlign.center,
+                    style: text.bodyLarge?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  _RoleOption(
+                    icon: Icons.person,
+                    title: 'Hành khách',
+                    background: colors.primaryContainer,
+                    foreground: colors.onPrimaryContainer,
+                    onTap: () => context.push('/login/passenger'),
+                  ),
+                  const SizedBox(height: 16),
+                  _RoleOption(
+                    icon: Icons.storefront,
+                    title: 'Quán / Giao hàng',
+                    background: colors.tertiaryContainer,
+                    foreground: colors.onTertiaryContainer,
+                    onTap: () => context.push('/login/staff'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -56,13 +83,15 @@ class _RoleOption extends StatelessWidget {
   const _RoleOption({
     required this.icon,
     required this.title,
-    required this.subtitle,
+    required this.background,
+    required this.foreground,
     required this.onTap,
   });
 
   final IconData icon;
   final String title;
-  final String subtitle;
+  final Color background;
+  final Color foreground;
   final VoidCallback onTap;
 
   @override
@@ -70,37 +99,31 @@ class _RoleOption extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              CircleAvatar(
-                backgroundColor: colors.primaryContainer,
-                foregroundColor: colors.onPrimaryContainer,
-                child: Icon(icon),
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: background,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: foreground),
               ),
               const SizedBox(width: 16),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-              const Icon(Icons.chevron_right),
+              Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
             ],
           ),
         ),

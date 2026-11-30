@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/state_views.dart';
 import '../data/delivery_persons_api.dart';
 import '../models/delivery_person.dart';
 
@@ -168,46 +169,20 @@ class _RestaurantDeliveryPersonsScreenState
           }
 
           if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.error_outline, size: 48),
-                    const SizedBox(height: 12),
-                    Text(deliveryApiError(snapshot.error!)),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: _reload,
-                      child: const Text('Thử lại'),
-                    ),
-                  ],
-                ),
-              ),
+            return ErrorState(
+              icon: Icons.error_outline,
+              message: deliveryApiError(snapshot.error!),
+              onRetry: _reload,
             );
           }
 
           final deliveryPersons = snapshot.data ?? const <DeliveryPerson>[];
           if (deliveryPersons.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.delivery_dining, size: 56),
-                    const SizedBox(height: 12),
-                    const Text('Chưa có tài khoản giao hàng.'),
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      onPressed: _create,
-                      icon: const Icon(Icons.add),
-                      label: const Text('Tạo tài khoản'),
-                    ),
-                  ],
-                ),
-              ),
+            return EmptyState(
+              icon: Icons.delivery_dining,
+              message: 'Chưa có tài khoản giao hàng.',
+              actionLabel: 'Tạo tài khoản',
+              onAction: _create,
             );
           }
 
@@ -219,23 +194,81 @@ class _RestaurantDeliveryPersonsScreenState
               itemCount: deliveryPersons.length,
               itemBuilder: (context, index) {
                 final deliveryPerson = deliveryPersons[index];
+                final colors = Theme.of(context).colorScheme;
+                final text = Theme.of(context).textTheme;
+                final active = deliveryPerson.isActive;
+
                 return Card(
-                  child: ListTile(
-                    isThreeLine: true,
-                    leading: CircleAvatar(
-                      child: Icon(
-                        deliveryPerson.isActive
-                            ? Icons.delivery_dining
-                            : Icons.person_off,
-                      ),
+                  margin: const EdgeInsets.only(bottom: 12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
                     ),
-                    title: Text(deliveryPerson.name),
-                    subtitle: Text(
-                      '${deliveryPerson.email}\n'
-                      '${deliveryPerson.phone}\n'
-                      '${deliveryPerson.isActive ? 'Đang hoạt động' : 'Đã khóa'}',
-                    ),
-                    trailing: PopupMenuButton<_DeliveryAction>(
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor: active
+                              ? colors.primaryContainer
+                              : colors.surfaceContainerHighest,
+                          foregroundColor: active
+                              ? colors.onPrimaryContainer
+                              : colors.onSurfaceVariant,
+                          child: Icon(
+                            active
+                                ? Icons.delivery_dining
+                                : Icons.person_off,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      deliveryPerson.name,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: text.titleMedium?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Chip(
+                                    label: Text(
+                                      active ? 'Hoạt động' : 'Đã khóa',
+                                    ),
+                                    backgroundColor: active
+                                        ? colors.secondaryContainer
+                                        : colors.surfaceContainerHighest,
+                                    side: BorderSide.none,
+                                    visualDensity: VisualDensity.compact,
+                                    labelStyle: text.labelSmall?.copyWith(
+                                      color: active
+                                          ? colors.onSecondaryContainer
+                                          : colors.onSurfaceVariant,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${deliveryPerson.email} · '
+                                '${deliveryPerson.phone}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.bodySmall?.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        PopupMenuButton<_DeliveryAction>(
                       onSelected: (action) =>
                           _handleAction(action, deliveryPerson),
                       itemBuilder: (context) => [
@@ -254,6 +287,8 @@ class _RestaurantDeliveryPersonsScreenState
                           child: Text(
                             deliveryPerson.isActive ? 'Khóa' : 'Mở khóa',
                           ),
+                        ),
+                      ],
                         ),
                       ],
                     ),
@@ -366,7 +401,6 @@ class _DeliveryPersonFormDialogState extends State<DeliveryPersonFormDialog> {
                 controller: _nameController,
                 decoration: const InputDecoration(
                   labelText: 'Họ tên',
-                  border: OutlineInputBorder(),
                 ),
                 validator: (value) =>
                     (value?.trim().isEmpty ?? true) ? 'Nhập họ tên' : null,
@@ -377,7 +411,6 @@ class _DeliveryPersonFormDialogState extends State<DeliveryPersonFormDialog> {
                 keyboardType: TextInputType.emailAddress,
                 decoration: const InputDecoration(
                   labelText: 'Email',
-                  border: OutlineInputBorder(),
                 ),
                 validator: (value) => (value ?? '').contains('@')
                     ? null
@@ -389,7 +422,6 @@ class _DeliveryPersonFormDialogState extends State<DeliveryPersonFormDialog> {
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(
                   labelText: 'Số điện thoại',
-                  border: OutlineInputBorder(),
                 ),
                 validator: (value) =>
                     (value?.trim().isEmpty ?? true) ? 'Nhập số điện thoại' : null,
@@ -524,7 +556,6 @@ class _ResetDeliveryPasswordDialogState
                 obscureText: true,
                 decoration: const InputDecoration(
                   labelText: 'Mật khẩu mới',
-                  border: OutlineInputBorder(),
                 ),
                 validator: (value) =>
                     (value ?? '').length < 6 ? 'Tối thiểu 6 ký tự' : null,
@@ -535,7 +566,6 @@ class _ResetDeliveryPasswordDialogState
                 obscureText: true,
                 decoration: const InputDecoration(
                   labelText: 'Nhập lại mật khẩu mới',
-                  border: OutlineInputBorder(),
                 ),
                 validator: (value) => value != _passwordController.text
                     ? 'Mật khẩu nhập lại không khớp'

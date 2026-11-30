@@ -1,0 +1,168 @@
+﻿using Microsoft.EntityFrameworkCore;
+using Railbite.Application.Common.Exceptions;
+using Railbite.Application.Deliveries;
+using Railbite.Application.Deliveries.Dtos;
+using Railbite.Domain.Entities;
+using Railbite.Domain.Enums;
+using Railbite.Infrastructure.Persistence;
+
+namespace Railbite.Infrastructure.Deliveries;
+
+public class DeliveryService : IDeliveryService
+{
+    private readonly AppDbContext _db;
+
+    public DeliveryService(AppDbContext db)
+    {
+        _db = db;
+    }
+
+    public async Task<DeliveryDto> AssignAsync(
+        Guid restaurantUserId,
+        AssignDeliveryRequest request,
+        CancellationToken ct = default)
+    {
+        var order = await _db.Orders
+            .Include(o => o.Delivery)
+            .FirstOrDefaultAsync(o => o.Id == request.OrderId, ct)
+            ?? throw new NotFoundException("Order not found.");
+
+        if (order.Status is OrderStatus.Rejected or OrderStatus.Cancelled or OrderStatus.Delivered)
+        {
+            throw new AppValidationException("Cannot assign delivery for an order in its current status.");
+        }
+
+        if (order.Delivery is not null)
+        {
+            throw new ConflictException("This order has already been assigned a delivery.");
+        }
+
+        var deliveryPerson = await _db.DeliveryPersons
+            .FirstOrDefaultAsync(d => d.Id == request.DeliveryPersonId, ct)
+            ?? throw new NotFoundException("Delivery person not found.");
+
+        if (!deliveryPerson.IsActive)
+        {
+            throw new AppValidationException("Delivery person account is inactive.");
+        }
+
+        var now = DateTime.UtcNow;
+        var delivery = new Delivery
+        {
+            OrderId = order.Id,
+            DeliveryPersonId = deliveryPerson.Id,
+            AssignedAt = now
+        };
+
+        order.DeliveryPersonId = deliveryPerson.Id;
+        order.Status = OrderStatus.OutForDelivery;
+        order.UpdatedAt = now;
+
+        _db.Deliveries.Add(delivery);
+        await _db.SaveChangesAsync(ct);
+
+        return new DeliveryDto
+        {
+            Id = delivery.Id,
+            OrderId = order.Id,
+            OrderNumber = order.OrderNumber,
+            DeliveryPersonId = deliveryPerson.Id,
+            DeliveryPersonName = deliveryPerson.Name,
+            OrderStatus = order.Status,
+            AssignedAt = delivery.AssignedAt,
+            PickedUpAt = delivery.PickedUpAt,
+            DeliveredAt = delivery.DeliveredAt
+        };
+    }
+
+    public async Task<DeliveryDto?> GetByOrderIdAsync(Guid orderId, CancellationToken ct = default)
+    {
+        var delivery = await _db.Deliveries
+            .Include(d => d.Order)
+            .Include(d => d.DeliveryPerson)
+            .FirstOrDefaultAsync(d => d.OrderId == orderId, ct);
+
+        if (delivery is null)
+        {
+            return null;
+        }
+
+        return Map(delivery);
+    }
+
+    public async Task<IReadOnlyList<DeliveryDto>> GetMyDeliveriesAsync(
+        Guid deliveryPersonId,
+        CancellationToken ct = default)
+    {
+        var deliveries = await _db.Deliveries
+            .Include(d => d.Order)
+            .Include(d => d.DeliveryPerson)
+            .Where(d => d.DeliveryPersonId == deliveryPersonId)
+            .OrderByDescending(d => d.AssignedAt)
+            .ToListAsync(ct);
+
+        return deliveries.Select(Map).ToList();
+    }
+
+    public async Task<DeliveryDto> UpdateStatusAsync(
+        Guid deliveryId,
+        Guid deliveryPersonId,
+        UpdateDeliveryStatusRequest request,
+        CancellationToken ct = default)
+    {
+        var delivery = await _db.Deliveries
+            .Include(d => d.Order)
+            .Include(d => d.DeliveryPerson)
+            .FirstOrDefaultAsync(d => d.Id == deliveryId, ct)
+            ?? throw new NotFoundException("Delivery not found.");
+
+        if (delivery.DeliveryPersonId != deliveryPersonId)
+        {
+            throw new AppValidationException("You are not assigned to this delivery.");
+        }
+
+        if (delivery.Order is null)
+        {
+            throw new NotFoundException("Associated order not found.");
+        }
+
+        var now = DateTime.UtcNow;
+
+        if (request.Status == OrderStatus.OutForDelivery)
+        {
+            delivery.PickedUpAt ??= now;
+            delivery.Order.Status = OrderStatus.OutForDelivery;
+        }
+        else if (request.Status == OrderStatus.Delivered)
+        {
+            delivery.PickedUpAt ??= now;
+            delivery.DeliveredAt = now;
+            delivery.Order.Status = OrderStatus.Delivered;
+        }
+        else
+        {
+            throw new AppValidationException("Invalid delivery status transition.");
+        }
+
+        delivery.Order.UpdatedAt = now;
+        await _db.SaveChangesAsync(ct);
+
+        return Map(delivery);
+    }
+
+    private static DeliveryDto Map(Delivery delivery)
+    {
+        return new DeliveryDto
+        {
+            Id = delivery.Id,
+            OrderId = delivery.OrderId,
+            OrderNumber = delivery.Order?.OrderNumber ?? string.Empty,
+            DeliveryPersonId = delivery.DeliveryPersonId,
+            DeliveryPersonName = delivery.DeliveryPerson?.Name ?? string.Empty,
+            OrderStatus = delivery.Order?.Status ?? OrderStatus.Pending,
+            AssignedAt = delivery.AssignedAt,
+            PickedUpAt = delivery.PickedUpAt,
+            DeliveredAt = delivery.DeliveredAt
+        };
+    }
+}

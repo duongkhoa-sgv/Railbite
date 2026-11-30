@@ -218,6 +218,9 @@ class _DeliveryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final orderLabel =
+        delivery.orderNumber.isNotEmpty ? delivery.orderNumber : delivery.orderId;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -225,7 +228,7 @@ class _DeliveryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Đơn: ${delivery.orderId}',
+              'Đơn: $orderLabel',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 4),

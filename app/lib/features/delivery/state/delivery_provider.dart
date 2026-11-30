@@ -27,7 +27,7 @@ class DeliveryProvider extends ChangeNotifier {
     try {
       items = await _deliveriesApi.getMyDeliveries();
     } catch (e) {
-      errorMessage = deliveryApiError(e);
+      errorMessage = formatDeliveryApiError(e);
     } finally {
       isLoading = false;
       notifyListeners();
@@ -42,7 +42,7 @@ class DeliveryProvider extends ChangeNotifier {
     try {
       currentOrderDelivery = await _deliveriesApi.getByOrderId(orderId.trim());
     } catch (e) {
-      errorMessage = deliveryApiError(e);
+      errorMessage = formatDeliveryApiError(e);
     } finally {
       isLoading = false;
       notifyListeners();
@@ -66,7 +66,7 @@ class DeliveryProvider extends ChangeNotifier {
       items = <Delivery>[created, ...items];
       return true;
     } catch (e) {
-      errorMessage = deliveryApiError(e);
+      errorMessage = formatDeliveryApiError(e);
       return false;
     } finally {
       isLoading = false;
@@ -76,7 +76,7 @@ class DeliveryProvider extends ChangeNotifier {
 
   Future<bool> updateStatus({
     required String deliveryId,
-    required String status,
+    required Object status,
   }) async {
     isLoading = true;
     errorMessage = null;
@@ -93,7 +93,7 @@ class DeliveryProvider extends ChangeNotifier {
           .toList(growable: false);
       return true;
     } catch (e) {
-      errorMessage = deliveryApiError(e);
+      errorMessage = formatDeliveryApiError(e);
       return false;
     } finally {
       isLoading = false;
@@ -102,13 +102,19 @@ class DeliveryProvider extends ChangeNotifier {
   }
 
   Future<List<dynamic>> loadActiveDeliveryPersons() async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
     try {
       final list = await _deliveryPersonsApi.getAll();
       return list.where((p) => p.isActive).toList(growable: false);
     } catch (e) {
-      errorMessage = deliveryApiError(e);
-      notifyListeners();
+      errorMessage = formatDeliveryApiError(e);
       return const <dynamic>[];
+    } finally {
+      isLoading = false;
+      notifyListeners();
     }
   }
 }

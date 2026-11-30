@@ -1,3 +1,5 @@
+using Railbite.Application.CartWallet;
+using Railbite.Infrastructure.CartWallet;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +27,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddScoped<ITrainService, TrainService>();
 builder.Services.AddScoped<IFoodService, FoodService>();
+builder.Services.AddScoped<ICartWalletService, CartWalletService>();
 builder.Services.AddScoped<IDeliveryPersonService, DeliveryPersonService>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>

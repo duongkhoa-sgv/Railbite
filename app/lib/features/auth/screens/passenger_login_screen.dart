@@ -1,71 +1,96 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/state_views.dart';
 import '../state/auth_provider.dart';
 
-class PassengerLoginScreen extends StatelessWidget {
+class PassengerLoginScreen extends StatefulWidget {
   const PassengerLoginScreen({super.key});
 
-  Future<void> _googleSubmit(BuildContext context) async {
+  @override
+  State<PassengerLoginScreen> createState() => _PassengerLoginScreenState();
+}
+
+class _PassengerLoginScreenState extends State<PassengerLoginScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<AuthProvider>().clearError();
+      }
+    });
+  }
+
+  Future<void> _googleSubmit() async {
     final auth = context.read<AuthProvider>();
-    final success = await auth.loginWithGoogle();
-
-    if (!context.mounted || success) {
-      return;
-    }
-
-    final error = auth.error;
-    if (error != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error)));
-    }
+    await auth.loginWithGoogle();
   }
 
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final colors = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Hành khách')),
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Icon(Icons.account_circle, size: 72),
-                const SizedBox(height: 16),
-                Text(
-                  'Đăng nhập hành khách',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Sử dụng tài khoản Google để đăng nhập Railbite.',
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-                FilledButton.icon(
-                  onPressed: auth.isBusy ? null : () => _googleSubmit(context),
-                  icon: auth.isBusy
-                      ? const SizedBox(
-                          height: 18,
-                          width: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.account_circle),
-                  label: Text(
-                    auth.isBusy
-                        ? 'Đang đăng nhập...'
-                        : 'Đăng nhập với Google',
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: SizedBox(
+              width: double.infinity,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Align(
+                    alignment: Alignment.center,
+                    child: Container(
+                      width: 88,
+                      height: 88,
+                      decoration: BoxDecoration(
+                        color: colors.primaryContainer,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: Icon(
+                        Icons.person,
+                        size: 48,
+                        color: colors.onPrimaryContainer,
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  Text(
+                    'Đăng nhập hành khách',
+                    textAlign: TextAlign.center,
+                    style: text.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  if (auth.error != null) ...[
+                    InlineError(message: auth.error!),
+                    const SizedBox(height: 16),
+                  ],
+                  FilledButton.icon(
+                    onPressed: auth.isBusy ? null : _googleSubmit,
+                    icon: auth.isBusy
+                        ? const SizedBox(
+                            height: 18,
+                            width: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.g_mobiledata, size: 28),
+                    label: Text(
+                      auth.isBusy
+                          ? 'Đang đăng nhập...'
+                          : 'Đăng nhập với Google',
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

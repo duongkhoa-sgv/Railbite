@@ -6,6 +6,8 @@ import '../../features/auth/screens/passenger_login_screen.dart';
 import '../../features/auth/screens/staff_login_screen.dart';
 import '../../features/auth/state/auth_provider.dart';
 import '../../features/home/screens/home_screen.dart';
+import '../../features/food/screens/food_screen.dart';
+import '../../features/food/screens/food_detail_screen.dart';
 import '../../features/home/screens/role_home_page.dart';
 import '../../features/restaurant/screens/delivery_persons_screen.dart';
 
@@ -38,7 +40,7 @@ GoRouter createRouter(AuthProvider auth) {
       if (role != null && location == '/delivery' && role != 'DeliveryPerson') {
         return _homeForRole(role);
       }
-      if (role != null && location == '/home' && role != 'Passenger') {
+      if (role != null && (location == '/home' || location.startsWith('/home/')) && role != 'Passenger') {
         return _homeForRole(role);
       }
 
@@ -66,6 +68,14 @@ GoRouter createRouter(AuthProvider auth) {
       GoRoute(
         path: '/home',
         builder: (context, state) => const HomeScreen(),
+      ),
+      GoRoute(
+        path: '/home/foods',
+        builder: (context, state) => FoodScreen(stationName: state.uri.queryParameters['station']),
+      ),
+      GoRoute(
+        path: '/home/foods/:id',
+        builder: (context, state) => FoodDetailScreen(id: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/restaurant',

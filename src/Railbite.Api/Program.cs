@@ -5,6 +5,8 @@ using Microsoft.IdentityModel.Tokens;
 using Railbite.Api.Auth;
 using Railbite.Api.Middleware;
 using Railbite.Application.Auth;
+using Railbite.Application.Foods;
+using Railbite.Infrastructure.Foods;
 using Railbite.Application.DeliveryAccounts;
 using Railbite.Application.Trains;
 using Railbite.Infrastructure.Auth;
@@ -22,6 +24,7 @@ builder.Services.Configure<GoogleAuthOptions>(builder.Configuration.GetSection("
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddScoped<ITrainService, TrainService>();
+builder.Services.AddScoped<IFoodService, FoodService>();
 builder.Services.AddScoped<IDeliveryPersonService, DeliveryPersonService>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>

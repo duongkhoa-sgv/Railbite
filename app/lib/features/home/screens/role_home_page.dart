@@ -104,6 +104,12 @@ class RoleHomePage extends StatelessWidget {
                       icon: const Icon(Icons.delivery_dining),
                       label: const Text('Quản lý tài khoản giao hàng'),
                     ),
+                    const SizedBox(height: 12),
+                    FilledButton.tonalIcon(
+                      onPressed: () => context.push('/restaurant/deliveries'),
+                      icon: const Icon(Icons.local_shipping_outlined),
+                      label: const Text('Quản lý giao hàng'),
+                    ),
                   ] else ...[
                     Card(
                       child: Padding(
@@ -124,12 +130,18 @@ class RoleHomePage extends StatelessWidget {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'Nhiệm vụ sẽ hiển thị tại đây khi nhà hàng '
-                              'giao việc cho bạn.',
+                              'Xem danh sách đơn được phân công và cập nhật '
+                              'trạng thái giao hàng của bạn.',
                               textAlign: TextAlign.center,
                               style: text.bodyMedium?.copyWith(
                                 color: colors.onSurfaceVariant,
                               ),
+                            ),
+                            const SizedBox(height: 16),
+                            FilledButton.icon(
+                              onPressed: () => context.push('/delivery'),
+                              icon: const Icon(Icons.local_shipping),
+                              label: const Text('Mở màn hình giao hàng'),
                             ),
                           ],
                         ),

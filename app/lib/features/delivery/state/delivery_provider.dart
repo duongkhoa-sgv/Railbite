@@ -49,6 +49,31 @@ class DeliveryProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> refreshCurrentDelivery() async {
+    final current = currentOrderDelivery;
+    if (current == null) return;
+    try {
+      final updated = await _deliveriesApi.getByOrderId(current.orderId);
+      currentOrderDelivery = updated;
+      if (updated != null) {
+        items = items
+            .map((d) => d.id == updated.id ? updated : d)
+            .toList(growable: false);
+      }
+      notifyListeners();
+    } catch (_) {
+      return;
+    }
+  }
+
+  void clear() {
+    items = const <Delivery>[];
+    currentOrderDelivery = null;
+    errorMessage = null;
+    isLoading = false;
+    notifyListeners();
+  }
+
   Future<bool> assignDelivery({
     required String orderId,
     required String deliveryPersonId,

@@ -23,6 +23,18 @@ class Delivery {
 
   DateTime? get updatedAt => deliveredAt ?? pickedUpAt ?? assignedAt;
 
+  String get statusLabel => switch (status) {
+        'Pending' => 'Chờ xác nhận',
+        'Approved' => 'Đã xác nhận',
+        'Preparing' => 'Đang chuẩn bị',
+        'OutForDelivery' => 'Đang giao hàng',
+        'Delivered' => 'Giao hàng thành công',
+        'DeliveryFailed' => 'Giao thất bại',
+        'Rejected' => 'Từ chối',
+        'Cancelled' => 'Đã hủy',
+        _ => status,
+      };
+
   static DateTime? _parseDate(Object? raw) {
     if (raw is DateTime) return raw;
     if (raw is String && raw.isNotEmpty) return DateTime.tryParse(raw);

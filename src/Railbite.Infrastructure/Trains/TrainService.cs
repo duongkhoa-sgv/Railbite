@@ -149,6 +149,9 @@ public class TrainService : ITrainService
         if (duplicateOrder)
             throw new ConflictException($"Stop order {request.StopOrder} already exists for this train.");
 
+        EnsureNotPast(request.ArrivalTime, "Giờ dừng");
+        EnsureNotPast(request.DepartureTime, "Giờ xuất phát");
+
         var stop = new TrainStop
         {
             Id = Guid.NewGuid(),
@@ -184,6 +187,11 @@ public class TrainService : ITrainService
             .AnyAsync(s => s.TrainId == trainId && s.Id != stopId && s.StopOrder == request.StopOrder, ct);
         if (duplicateOrder)
             throw new ConflictException($"Stop order {request.StopOrder} already exists for this train.");
+
+        if (request.ArrivalTime != stop.ArrivalTime)
+            EnsureNotPast(request.ArrivalTime, "Giờ dừng");
+        if (request.DepartureTime != stop.DepartureTime)
+            EnsureNotPast(request.DepartureTime, "Giờ xuất phát");
 
         stop.StationName = stationName;
         stop.StopOrder = request.StopOrder;
@@ -232,6 +240,12 @@ public class TrainService : ITrainService
             ?? throw new NotFoundException("Train stop not found.");
 
         return MapAvailability(train, stop);
+    }
+
+    private static void EnsureNotPast(DateTime? value, string field)
+    {
+        if (value.HasValue && value.Value < DateTime.Now)
+            throw new AppValidationException($"{field} không được ở quá khứ.");
     }
 
     private static TrainDto MapTrain(Train train) => new()

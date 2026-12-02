@@ -57,52 +57,52 @@ public static class DbSeeder
 
         if (!await db.Categories.AnyAsync(ct))
         {
-            var starters = new Category { Name = "Starters" };
-            var mainCourse = new Category { Name = "Main Course" };
-            var beverages = new Category { Name = "Beverages" };
-            var desserts = new Category { Name = "Desserts" };
+            var starters = new Category { Name = "Khai vị" };
+            var mainCourse = new Category { Name = "Món chính" };
+            var beverages = new Category { Name = "Đồ uống" };
+            var desserts = new Category { Name = "Tráng miệng" };
 
             var foods = new[]
             {
                 new Food
                 {
                     Name = "Veg Samosa", Description = "Crispy pastry with spiced potato filling",
-                    CategoryId = starters.Id, RestaurantId = restaurant.Id, Price = 40m,
+                    CategoryId = starters.Id, RestaurantId = restaurant.Id, Price = 40000m,
                     PreparationTimeMinutes = 8, IsAvailable = true,
                     ImageUrl = "https://images.unsplash.com/photo-1601050690597-df0568f70950"
                 },
                 new Food
                 {
                     Name = "Paneer Tikka", Description = "Grilled cottage cheese with spices",
-                    CategoryId = starters.Id, RestaurantId = restaurant.Id, Price = 120m,
+                    CategoryId = starters.Id, RestaurantId = restaurant.Id, Price = 120000m,
                     PreparationTimeMinutes = 15, IsAvailable = true,
                     ImageUrl = "https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8"
                 },
                 new Food
                 {
                     Name = "Veg Biryani", Description = "Fragrant basmati rice with vegetables",
-                    CategoryId = mainCourse.Id, RestaurantId = restaurant.Id, Price = 180m,
+                    CategoryId = mainCourse.Id, RestaurantId = restaurant.Id, Price = 180000m,
                     PreparationTimeMinutes = 20, IsAvailable = true,
                     ImageUrl = "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8"
                 },
                 new Food
                 {
                     Name = "Chicken Curry Rice", Description = "Spicy chicken curry served with rice",
-                    CategoryId = mainCourse.Id, RestaurantId = restaurant.Id, Price = 220m,
+                    CategoryId = mainCourse.Id, RestaurantId = restaurant.Id, Price = 220000m,
                     PreparationTimeMinutes = 25, IsAvailable = true,
                     ImageUrl = "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398"
                 },
                 new Food
                 {
                     Name = "Masala Chai", Description = "Hot spiced Indian tea",
-                    CategoryId = beverages.Id, RestaurantId = restaurant.Id, Price = 25m,
+                    CategoryId = beverages.Id, RestaurantId = restaurant.Id, Price = 25000m,
                     PreparationTimeMinutes = 5, IsAvailable = true,
                     ImageUrl = "https://images.unsplash.com/photo-1597318181409-cf64d0b5d8a2"
                 },
                 new Food
                 {
                     Name = "Gulab Jamun", Description = "Sweet fried milk dumplings in syrup",
-                    CategoryId = desserts.Id, RestaurantId = restaurant.Id, Price = 60m,
+                    CategoryId = desserts.Id, RestaurantId = restaurant.Id, Price = 60000m,
                     PreparationTimeMinutes = 5, IsAvailable = true,
                     ImageUrl = "https://images.unsplash.com/photo-1601303516361-3b7c1b9d4e0f"
                 }
@@ -118,19 +118,19 @@ public static class DbSeeder
             train.Stops.Add(new TrainStop
             {
                 TrainId = train.Id, StationName = "KSR Bengaluru", StopOrder = 1,
-                ArrivalTime = new TimeSpan(6, 0, 0), DepartureTime = new TimeSpan(6, 10, 0),
+                ArrivalTime = new DateTime(2026, 12, 2, 6, 0, 0), DepartureTime = new DateTime(2026, 12, 2, 6, 10, 0),
                 IsDeliveryAvailable = true
             });
             train.Stops.Add(new TrainStop
             {
                 TrainId = train.Id, StationName = "Tumakuru", StopOrder = 2,
-                ArrivalTime = new TimeSpan(7, 5, 0), DepartureTime = new TimeSpan(7, 12, 0),
+                ArrivalTime = new DateTime(2026, 12, 2, 7, 5, 0), DepartureTime = new DateTime(2026, 12, 2, 7, 12, 0),
                 IsDeliveryAvailable = true
             });
             train.Stops.Add(new TrainStop
             {
                 TrainId = train.Id, StationName = "Davangere", StopOrder = 3,
-                ArrivalTime = new TimeSpan(9, 40, 0), DepartureTime = new TimeSpan(9, 48, 0),
+                ArrivalTime = new DateTime(2026, 12, 2, 9, 40, 0), DepartureTime = new DateTime(2026, 12, 2, 9, 48, 0),
                 IsDeliveryAvailable = true
             });
 

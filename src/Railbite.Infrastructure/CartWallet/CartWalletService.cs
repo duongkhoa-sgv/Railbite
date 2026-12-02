@@ -7,8 +7,10 @@ using Railbite.Domain.Entities;
 using Railbite.Domain.Enums;
 using Railbite.Infrastructure.Persistence;
 namespace Railbite.Infrastructure.CartWallet;
-public class CartWalletService(AppDbContext db) : ICartWalletService
+public class CartWalletService(AppDbContext db, TopUpChallengeStore challenges) : ICartWalletService
 {
+    private const decimal MinTopUp = 10000m;
+    private const decimal MaxTopUp = 10000000m;
     private async Task<Cart> LoadCart(Guid passengerId, CancellationToken ct) =>
         await db.Carts.Include(x => x.Items).ThenInclude(x => x.Food)
             .SingleOrDefaultAsync(x => x.PassengerId == passengerId, ct)
@@ -75,15 +77,114 @@ public class CartWalletService(AppDbContext db) : ICartWalletService
         var wallet = await LoadWallet(passengerId, ct); return new(wallet.Id, wallet.Balance);
     }
     public async Task<WalletDto> TopUpAsync(Guid passengerId, TopUpRequest request, CancellationToken ct = default)
+        => await CreditAsync(passengerId, request.Amount, "Mock top-up", ct);
+
+    public Task<TopUpChallengeDto> StartQrTopUpAsync(Guid passengerId, TopUpStartRequest request, CancellationToken ct = default)
     {
-        if (request.Amount <= 0 || request.Amount > 10000000m || decimal.Round(request.Amount, 2) != request.Amount)
-            throw new AppValidationException("Invalid top-up amount.");
+        ValidateTopUpAmount(request.Amount);
+        var challenge = challenges.Create(passengerId, request.Amount);
+        var dto = new TopUpChallengeDto(
+            challenge.Id,
+            challenge.Amount,
+            $"RAILBITE|TOPUP|{challenge.Id}|{challenge.Amount:0}",
+            challenge.ExpiresAt);
+        return Task.FromResult(dto);
+    }
+
+    public async Task<WalletDto> ConfirmQrTopUpAsync(Guid passengerId, Guid challengeId, CancellationToken ct = default)
+    {
+        var challenge = challenges.Find(challengeId);
+        if (challenge is null || challenge.PassengerId != passengerId)
+            throw new AppValidationException("Giao dịch QR không hợp lệ hoặc đã hết hạn.");
+        challenges.Consume(challenge.Id);
+        return await CreditAsync(passengerId, challenge.Amount, $"Nạp tiền qua QR #{challenge.Id.ToString()[..8]}", ct);
+    }
+
+    public async Task<PlacedOrderDto> CheckoutAsync(Guid passengerId, CheckoutRequest request, CancellationToken ct = default)
+    {
+        var station = request.StationName?.Trim();
+        if (string.IsNullOrWhiteSpace(station)) throw new AppValidationException("Chưa chọn ga nhận món.");
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var cart = await LoadCart(passengerId, ct);
+        if (cart.Items.Count == 0) throw new AppValidationException("Giỏ hàng đang trống.");
+        var items = cart.Items.ToList();
+        if (items.Any(x => x.Food?.RestaurantId == null))
+            throw new AppValidationException("Món ăn chưa thuộc quán nào.");
+        var restaurantIds = items.Select(x => x.Food!.RestaurantId!.Value).Distinct().ToList();
+        if (restaurantIds.Count != 1)
+            throw new AppValidationException("Giỏ hàng chứa món từ nhiều quán. Vui lòng chỉ đặt món của một quán.");
+        var restaurantId = restaurantIds[0];
+        var total = items.Sum(x => x.Quantity * x.UnitPrice);
+        var wallet = await LoadWallet(passengerId, ct);
+        if (wallet.Balance < total) throw new AppValidationException("Số dư ví không đủ để thanh toán.");
+        wallet.Balance -= total;
+        db.Transactions.Add(new Transaction { WalletId = wallet.Id, Amount = total, Type = TransactionType.Debit, Description = "Thanh toán đơn hàng" });
+        var ticketId = await db.Tickets
+            .Where(t => t.PassengerId == passengerId)
+            .OrderByDescending(t => t.CreatedAt)
+            .Select(t => (Guid?)t.Id)
+            .FirstOrDefaultAsync(ct);
+        var now = DateTime.UtcNow;
+        var order = new Order
+        {
+            OrderNumber = $"ORD-{now:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N")[..4].ToUpperInvariant()}",
+            PassengerId = passengerId,
+            TicketId = ticketId,
+            RestaurantId = restaurantId,
+            Status = OrderStatus.Pending,
+            TotalAmount = total,
+            DeliveryAddress = station,
+            CreatedAt = now,
+            UpdatedAt = now,
+            Items = items.Select(i => new OrderItem
+            {
+                FoodId = i.FoodId,
+                FoodName = i.Food?.Name ?? "",
+                Quantity = i.Quantity,
+                UnitPrice = i.UnitPrice,
+            }).ToList(),
+        };
+        db.Orders.Add(order);
+        db.CartItems.RemoveRange(items);
+        cart.Items.Clear();
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return MapOrderToPlaced(order);
+    }
+
+    public async Task<IReadOnlyList<PlacedOrderDto>> GetPlacedOrdersAsync(Guid passengerId, CancellationToken ct = default)
+    {
+        var rows = await db.Orders.AsNoTracking().Include(x => x.Items)
+            .Where(x => x.PassengerId == passengerId)
+            .OrderByDescending(x => x.CreatedAt)
+            .ToListAsync(ct);
+        return rows.Select(MapOrderToPlaced).ToList();
+    }
+
+    private static PlacedOrderDto MapOrderToPlaced(Order order) => new(
+        order.Id,
+        order.DeliveryAddress ?? string.Empty,
+        order.Status.ToString(),
+        order.TotalAmount,
+        order.CreatedAt,
+        order.Items.Select(i => new PlacedOrderItemDto(i.FoodId, i.FoodName, i.Quantity, i.UnitPrice)).ToList());
+
+    private static void ValidateTopUpAmount(decimal amount)
+    {
+        if (amount < MinTopUp || amount > MaxTopUp || decimal.Round(amount, 2) != amount)
+            throw new AppValidationException("Số tiền nạp phải từ 10.000 đến 10.000.000.");
+    }
+
+    private async Task<WalletDto> CreditAsync(Guid passengerId, decimal amount, string description, CancellationToken ct)
+    {
+        ValidateTopUpAmount(amount);
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var wallet = await LoadWallet(passengerId, ct);
-        if (wallet.Balance > 9999999999999999.99m - request.Amount) throw new AppValidationException("Balance limit exceeded.");
-        wallet.Balance += request.Amount;
-        db.Transactions.Add(new Transaction { WalletId = wallet.Id, Amount = request.Amount, Type = TransactionType.Credit, Description = "Mock top-up" });
-        await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
+        if (wallet.Balance > 9999999999999999.99m - amount) throw new AppValidationException("Balance limit exceeded.");
+        wallet.Balance += amount;
+        db.Transactions.Add(new Transaction { WalletId = wallet.Id, Amount = amount, Type = TransactionType.Credit, Description = description });
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return new(wallet.Id, wallet.Balance);
     }
     public async Task<IReadOnlyList<TransactionDto>> GetTransactionsAsync(Guid passengerId, CancellationToken ct = default)

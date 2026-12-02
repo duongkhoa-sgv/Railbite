@@ -9,4 +9,5 @@ public interface IFoodService
     Task<FoodDto> CreateAsync(Guid restaurantId, CreateFoodRequest request, CancellationToken ct = default);
     Task<FoodDto> UpdateAsync(Guid restaurantId, Guid id, UpdateFoodRequest request, CancellationToken ct = default);
     Task SetAvailableAsync(Guid restaurantId, Guid id, bool available, CancellationToken ct = default);
+    Task DeleteAsync(Guid restaurantId, Guid id, CancellationToken ct = default);
 }

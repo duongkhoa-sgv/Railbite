@@ -15,6 +15,10 @@ public class WalletController(ICartWalletService service) : ControllerBase
     public async Task<IActionResult> GetWalletAsync(CancellationToken ct) => Ok(await service.GetWalletAsync(GetUserId(), ct));
     [HttpPost("top-up")]
     public async Task<IActionResult> TopUpAsync(TopUpRequest request, CancellationToken ct) => Ok(await service.TopUpAsync(GetUserId(), request, ct));
+    [HttpPost("topup/qr/start")]
+    public async Task<IActionResult> StartQrTopUpAsync(TopUpStartRequest request, CancellationToken ct) => Ok(await service.StartQrTopUpAsync(GetUserId(), request, ct));
+    [HttpPost("topup/qr/{id:guid}/confirm")]
+    public async Task<IActionResult> ConfirmQrTopUpAsync(Guid id, CancellationToken ct) => Ok(await service.ConfirmQrTopUpAsync(GetUserId(), id, ct));
     [HttpGet("transactions")]
     public async Task<IActionResult> GetTransactionsAsync(CancellationToken ct) => Ok(await service.GetTransactionsAsync(GetUserId(), ct));
 }

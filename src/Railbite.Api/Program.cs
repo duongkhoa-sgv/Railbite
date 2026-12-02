@@ -1,3 +1,4 @@
+using Microsoft.Extensions.FileProviders;
 using Railbite.Application.CartWallet;
 using Railbite.Infrastructure.CartWallet;
 using System.Text;
@@ -17,10 +18,14 @@ using Railbite.Infrastructure.Persistence;
 using Railbite.Infrastructure.Trains;
 using Railbite.Application.Deliveries;
 using Railbite.Infrastructure.Deliveries;
+using Railbite.Api.Services;
+using Railbite.Application.Orders;
+using Railbite.Infrastructure.Orders;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddJsonOptions(options =>
+    options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 
 builder.Services.Configure<GoogleAuthOptions>(builder.Configuration.GetSection("Google"));
@@ -32,11 +37,19 @@ builder.Services.AddScoped<IFoodService, FoodService>();
 builder.Services.AddScoped<ICartWalletService, CartWalletService>();
 builder.Services.AddScoped<IDeliveryPersonService, DeliveryPersonService>();
 builder.Services.AddScoped<IDeliveryService, DeliveryService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddSingleton<TopUpChallengeStore>();
+builder.Services.AddHostedService<OrderCleanupService>();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("Jwt:Key is not configured.");
+
+var uploadsDir = Path.Combine(builder.Environment.ContentRootPath, "wwwroot", "uploads");
+Directory.CreateDirectory(uploadsDir);
+builder.Environment.WebRootFileProvider = new PhysicalFileProvider(
+    Path.Combine(builder.Environment.ContentRootPath, "wwwroot"));
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -75,6 +88,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors();
+app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 

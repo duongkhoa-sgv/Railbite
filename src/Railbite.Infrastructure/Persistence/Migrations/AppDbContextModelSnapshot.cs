@@ -110,6 +110,9 @@ namespace Railbite.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("DeliveryPersonId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("int");
+
                     b.Property<Guid>("OrderId")
                         .HasColumnType("uniqueidentifier");
 
@@ -207,7 +210,7 @@ namespace Railbite.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
-                    b.Property<Guid>("TicketId")
+                    b.Property<Guid?>("TicketId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("TotalAmount")
@@ -349,11 +352,11 @@ namespace Railbite.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<TimeSpan?>("ArrivalTime")
-                        .HasColumnType("time");
+                    b.Property<DateTime?>("ArrivalTime")
+                        .HasColumnType("datetime2");
 
-                    b.Property<TimeSpan?>("DepartureTime")
-                        .HasColumnType("time");
+                    b.Property<DateTime?>("DepartureTime")
+                        .HasColumnType("datetime2");
 
                     b.Property<bool>("IsDeliveryAvailable")
                         .HasColumnType("bit");
@@ -610,8 +613,7 @@ namespace Railbite.Infrastructure.Persistence.Migrations
                     b.HasOne("Railbite.Domain.Entities.Ticket", "Ticket")
                         .WithMany("Orders")
                         .HasForeignKey("TicketId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("DeliveryPerson");
 

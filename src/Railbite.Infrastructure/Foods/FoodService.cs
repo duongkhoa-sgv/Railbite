@@ -51,5 +51,15 @@ public class FoodService : IFoodService
     {
         var food = await Owned(restaurantId, id, ct); food.IsAvailable = available; await _db.SaveChangesAsync(ct);
     }
+    public async Task DeleteAsync(Guid restaurantId, Guid id, CancellationToken ct = default)
+    {
+        var food = await Owned(restaurantId, id, ct);
+        if (await _db.OrderItems.AnyAsync(x => x.FoodId == id, ct))
+            throw new ConflictException("Không thể xóa món đã có trong đơn hàng.");
+        var cartItems = await _db.CartItems.Where(x => x.FoodId == id).ToListAsync(ct);
+        if (cartItems.Count > 0) _db.CartItems.RemoveRange(cartItems);
+        _db.Foods.Remove(food);
+        await _db.SaveChangesAsync(ct);
+    }
     private static FoodDto Map(Food f) => new() { Id = f.Id, CategoryId = f.CategoryId, RestaurantId = f.RestaurantId, Name = f.Name, Description = f.Description, Price = f.Price, ImageUrl = f.ImageUrl, PreparationTimeMinutes = f.PreparationTimeMinutes, IsAvailable = f.IsAvailable };
 }

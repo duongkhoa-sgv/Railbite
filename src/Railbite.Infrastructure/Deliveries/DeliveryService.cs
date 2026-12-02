@@ -27,14 +27,15 @@ public class DeliveryService : IDeliveryService
             .FirstOrDefaultAsync(o => o.Id == request.OrderId, ct)
             ?? throw new NotFoundException("Order not found.");
 
-        if (order.Status is OrderStatus.Rejected or OrderStatus.Cancelled or OrderStatus.Delivered)
+        if (order.Status is not (OrderStatus.Approved or OrderStatus.DeliveryFailed))
         {
-            throw new AppValidationException("Cannot assign delivery for an order in its current status.");
+            throw new AppValidationException("Đơn hàng phải được xác nhận trước khi phân công giao hàng.");
         }
 
         if (order.Delivery is not null)
         {
-            throw new ConflictException("This order has already been assigned a delivery.");
+            if (order.Status != OrderStatus.DeliveryFailed)
+                throw new ConflictException("This order has already been assigned a delivery.");
         }
 
         var deliveryPerson = await _db.DeliveryPersons
@@ -47,18 +48,30 @@ public class DeliveryService : IDeliveryService
         }
 
         var now = DateTime.UtcNow;
-        var delivery = new Delivery
+        Delivery delivery;
+        if (order.Delivery is not null)
         {
-            OrderId = order.Id,
-            DeliveryPersonId = deliveryPerson.Id,
-            AssignedAt = now
-        };
+            delivery = order.Delivery;
+            delivery.DeliveryPersonId = deliveryPerson.Id;
+            delivery.AssignedAt = now;
+            delivery.PickedUpAt = null;
+            delivery.DeliveredAt = null;
+        }
+        else
+        {
+            delivery = new Delivery
+            {
+                OrderId = order.Id,
+                DeliveryPersonId = deliveryPerson.Id,
+                AssignedAt = now
+            };
+            _db.Deliveries.Add(delivery);
+        }
 
         order.DeliveryPersonId = deliveryPerson.Id;
         order.Status = OrderStatus.OutForDelivery;
         order.UpdatedAt = now;
 
-        _db.Deliveries.Add(delivery);
         await _db.SaveChangesAsync(ct);
 
         return new DeliveryDto
@@ -138,6 +151,13 @@ public class DeliveryService : IDeliveryService
             delivery.PickedUpAt ??= now;
             delivery.DeliveredAt = now;
             delivery.Order.Status = OrderStatus.Delivered;
+        }
+        else if (request.Status == OrderStatus.DeliveryFailed)
+        {
+            delivery.FailedAttempts += 1;
+            delivery.Order.Status = delivery.FailedAttempts >= 2
+                ? OrderStatus.Cancelled
+                : OrderStatus.DeliveryFailed;
         }
         else
         {

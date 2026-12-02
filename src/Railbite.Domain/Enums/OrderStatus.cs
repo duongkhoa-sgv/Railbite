@@ -8,5 +8,6 @@ public enum OrderStatus
     Preparing = 3,
     OutForDelivery = 4,
     Delivered = 5,
-    Cancelled = 6
+    Cancelled = 6,
+    DeliveryFailed = 7
 }

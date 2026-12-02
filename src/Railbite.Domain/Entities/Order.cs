@@ -9,7 +9,7 @@ public class Order
 
     public Guid PassengerId { get; set; }
     public Passenger? Passenger { get; set; }
-    public Guid TicketId { get; set; }
+    public Guid? TicketId { get; set; }
     public Ticket? Ticket { get; set; }
     public Guid? RestaurantId { get; set; }
     public Restaurant? Restaurant { get; set; }

@@ -11,4 +11,5 @@ public class Delivery
     public DateTime AssignedAt { get; set; } = DateTime.UtcNow;
     public DateTime? PickedUpAt { get; set; }
     public DateTime? DeliveredAt { get; set; }
+    public int FailedAttempts { get; set; }
 }

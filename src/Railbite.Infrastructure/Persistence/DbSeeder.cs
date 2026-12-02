@@ -12,10 +12,12 @@ public static class DbSeeder
 
         var restaurant = await db.Restaurants
             .FirstOrDefaultAsync(r => r.Email == "restaurant@railbite.local", ct);
-        var deliveryPerson = await db.DeliveryPersons
+                var deliveryPerson = await db.DeliveryPersons
             .FirstOrDefaultAsync(d => d.Email == "delivery@railbite.local", ct);
+        var passenger = await db.Passengers
+            .FirstOrDefaultAsync(p => p.Email == "passenger@railbite.local", ct);
 
-        if ((restaurant is null || deliveryPerson is null) && string.IsNullOrWhiteSpace(seedPassword))
+        if ((restaurant is null || deliveryPerson is null || passenger is null) && string.IsNullOrWhiteSpace(seedPassword))
         {
             throw new InvalidOperationException(
                 "Seed:Password is not configured. Run: dotnet user-secrets set \"Seed:Password\" \"<value>\" --project src/Railbite.Api");
@@ -53,6 +55,17 @@ public static class DbSeeder
                 IsAvailable = true
             };
             db.DeliveryPersons.Add(deliveryPerson);
+        }        if (passenger is null)
+        {
+            passenger = new Passenger
+            {
+                Name = "Passenger Test",
+                Email = "passenger@railbite.local",
+                Phone = "9000000003",
+                PasswordHash = passwordHash,
+                Role = UserRole.Passenger
+            };
+            db.Passengers.Add(passenger);
         }
 
         if (!await db.Categories.AnyAsync(ct))

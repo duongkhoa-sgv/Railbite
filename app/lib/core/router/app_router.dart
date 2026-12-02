@@ -11,6 +11,8 @@ import '../../features/food/screens/food_screen.dart';
 import '../../features/food/screens/food_detail_screen.dart';
 import '../../features/home/screens/role_home_page.dart';
 import '../../features/restaurant/screens/delivery_persons_screen.dart';
+import '../../features/ticket/screens/create_ticket_screen.dart';
+import '../../features/ticket/screens/tickets_screen.dart';
 
 GoRouter createRouter(AuthProvider auth) {
   return GoRouter(
@@ -73,6 +75,14 @@ GoRouter createRouter(AuthProvider auth) {
       GoRoute(
         path: '/home/foods',
         builder: (context, state) => FoodScreen(stationName: state.uri.queryParameters['station']),
+      ),
+       GoRoute(
+        path: '/home/tickets',
+        builder: (context, state) => const TicketsScreen(),
+      ),
+      GoRoute(
+        path: '/home/tickets/new',
+        builder: (context, state) => const CreateTicketScreen(),
       ),
       GoRoute(
         path: '/home/foods/:id',

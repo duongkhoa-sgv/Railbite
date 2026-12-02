@@ -1,3 +1,5 @@
+using Railbite.Application.Tickets;
+using Railbite.Infrastructure.Tickets;
 using Railbite.Application.CartWallet;
 using Railbite.Infrastructure.CartWallet;
 using System.Text;
@@ -29,6 +31,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddScoped<ITrainService, TrainService>();
 builder.Services.AddScoped<IFoodService, FoodService>();
+builder.Services.AddScoped<ITicketService, TicketService>();
 builder.Services.AddScoped<ICartWalletService, CartWalletService>();
 builder.Services.AddScoped<IDeliveryPersonService, DeliveryPersonService>();
 builder.Services.AddScoped<IDeliveryService, DeliveryService>();

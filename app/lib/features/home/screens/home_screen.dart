@@ -53,6 +53,11 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('Railbite'),
         actions: [
           IconButton(
+            tooltip: 'Vé của tôi',
+            onPressed: () => context.push('/home/tickets'),
+            icon: const Icon(Icons.confirmation_number_outlined),
+          ),
+          IconButton(
             tooltip: 'Đăng xuất',
             onPressed: () async {
               await auth.logout();

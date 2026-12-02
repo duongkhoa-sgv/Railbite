@@ -1,5 +1,5 @@
 class TrainModel {
-  final int id;
+  final String id;
   final String trainNumber;
   final String trainName;
 
@@ -11,7 +11,7 @@ class TrainModel {
 
   factory TrainModel.fromJson(Map<String, dynamic> json) {
     return TrainModel(
-      id: _toInt(json['id'] ?? json['trainId']),
+      id: (json['id'] ?? '').toString(),
       trainNumber: (json['trainNumber'] ?? json['number'] ?? '').toString(),
       trainName: (json['trainName'] ?? json['name'] ?? '').toString(),
     );
@@ -24,65 +24,57 @@ class TrainModel {
 }
 
 class TrainStopModel {
-  final int id;
-  final int trainId;
+  final String id;
+  final String trainId;
   final String stationName;
   final int stopOrder;
+  final String? arrivalTime;
+  final String? departureTime;
+  final bool isDeliveryAvailable;
 
   TrainStopModel({
     required this.id,
     required this.trainId,
     required this.stationName,
     required this.stopOrder,
+    this.arrivalTime,
+    this.departureTime,
+    this.isDeliveryAvailable = false,
   });
 
-  factory TrainStopModel.fromJson(Map<String, dynamic> json) {
-    return TrainStopModel(
-      id: _toInt(json['id'] ?? json['stopId']),
-      trainId: _toInt(json['trainId']),
-      stationName: (json['stationName'] ?? json['name'] ?? '').toString(),
-      stopOrder: _toInt(json['stopOrder'] ?? json['order']),
-    );
-  }
+  factory TrainStopModel.fromJson(Map<String, dynamic> json,
+          {required String trainId}) =>
+      TrainStopModel(
+        id: (json['id'] ?? '').toString(),
+        trainId: trainId,
+        stationName: (json['stationName'] ?? json['name'] ?? '').toString(),
+        stopOrder: _toInt(json['stopOrder'] ?? json['order']),
+        arrivalTime: json['arrivalTime'] as String?,
+        departureTime: json['departureTime'] as String?,
+        isDeliveryAvailable: json['isDeliveryAvailable'] as bool? ?? false,
+      );
 
   Map<String, dynamic> toJson() => {
-        'trainId': trainId,
         'stationName': stationName,
         'stopOrder': stopOrder,
+        'arrivalTime': arrivalTime,
+        'departureTime': departureTime,
+        'isDeliveryAvailable': isDeliveryAvailable,
       };
+
+  String get arrivalLabel => _dtLabel(arrivalTime);
+  String get departureLabel => _dtLabel(departureTime);
 }
 
-class DeliveryPersonModel {
-  final int id;
-  final String fullName;
-  final String phone;
-  final String vehicleInfo;
-  final bool isAvailable;
-
-  DeliveryPersonModel({
-    required this.id,
-    required this.fullName,
-    required this.phone,
-    required this.vehicleInfo,
-    required this.isAvailable,
-  });
-
-  factory DeliveryPersonModel.fromJson(Map<String, dynamic> json) {
-    return DeliveryPersonModel(
-      id: _toInt(json['id'] ?? json['deliveryPersonId'] ?? json['userId']),
-      fullName: (json['fullName'] ?? json['name'] ?? '').toString(),
-      phone: (json['phone'] ?? json['phoneNumber'] ?? '').toString(),
-      vehicleInfo: (json['vehicleInfo'] ?? json['vehicle'] ?? '').toString(),
-      isAvailable: (json['isAvailable'] ?? json['availability'] ?? true) == true,
-    );
+/// ISO "2026-12-02T06:00:00" → "02/12/2026 06:00".
+String _dtLabel(String? iso) {
+  if (iso == null || iso.length < 16 || !iso.contains('T')) {
+    return '--/--/---- --:--';
   }
-
-  Map<String, dynamic> toJson() => {
-        'fullName': fullName,
-        'phone': phone,
-        'vehicleInfo': vehicleInfo,
-        'isAvailable': isAvailable,
-      };
+  final date = iso.substring(0, 10);
+  final time = iso.substring(11, 16);
+  return '${date.substring(8, 10)}/${date.substring(5, 7)}/'
+      '${date.substring(0, 4)} $time';
 }
 
 int _toInt(dynamic value) {

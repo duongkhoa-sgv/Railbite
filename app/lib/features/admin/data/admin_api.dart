@@ -6,13 +6,29 @@ class AdminApi {
 
   AdminApi(this._dio);
 
-  // Lưu ý: đối chiếu lại route thực tế ở backend (PR #8 / feat/admin-crud) khi dò toàn bộ P4
   Future<List<TrainModel>> getTrains() async {
-    final res = await _dio.get('/trains');
-    final list = _extractList(res.data);
-    return list
-        .map((e) => TrainModel.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
+    final rows = await _fetchTrainRows();
+    return rows.map(_trainFromRow).toList();
+  }
+
+  /// GET /trains trả kèm stops[] trong từng tàu — gộp thành 2 list để
+  /// tab Ga dừng không cần endpoint list-all (backend không có).
+  Future<({List<TrainModel> trains, List<TrainStopModel> stops})>
+      getTrainsWithStops() async {
+    final rows = await _fetchTrainRows();
+    final trains = <TrainModel>[];
+    final stops = <TrainStopModel>[];
+    for (final row in rows) {
+      final train = _trainFromRow(row);
+      trains.add(train);
+      final rawStops = row['stops'];
+      if (rawStops is List) {
+        for (final stop in rawStops.whereType<Map<String, dynamic>>()) {
+          stops.add(TrainStopModel.fromJson(stop, trainId: train.id));
+        }
+      }
+    }
+    return (trains: trains, stops: stops);
   }
 
   Future<void> createTrain(TrainModel model) async {
@@ -23,60 +39,40 @@ class AdminApi {
     await _dio.put('/trains/${model.id}', data: model.toJson());
   }
 
-  Future<void> deleteTrain(int id) async {
+  Future<void> deleteTrain(String id) async {
     await _dio.delete('/trains/$id');
   }
 
-  Future<List<TrainStopModel>> getStops({int? trainId}) async {
-    final res = await _dio.get(
-      '/train-stops',
-      queryParameters: trainId != null ? {'trainId': trainId} : null,
-    );
-    final list = _extractList(res.data);
-    return list
-        .map((e) => TrainStopModel.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
-  }
-
   Future<void> createStop(TrainStopModel model) async {
-    await _dio.post('/train-stops', data: model.toJson());
+    await _dio.post(
+      '/trains/${model.trainId}/stops',
+      data: model.toJson(),
+    );
   }
 
   Future<void> updateStop(TrainStopModel model) async {
-    await _dio.put('/train-stops/${model.id}', data: model.toJson());
+    await _dio.put(
+      '/trains/${model.trainId}/stops/${model.id}',
+      data: model.toJson(),
+    );
   }
 
-  Future<void> deleteStop(int id) async {
-    await _dio.delete('/train-stops/$id');
+  Future<void> removeStop(String trainId, String stopId) async {
+    await _dio.delete('/trains/$trainId/stops/$stopId');
   }
 
-  Future<List<DeliveryPersonModel>> getDeliveryPersons() async {
-    final res = await _dio.get('/delivery-persons');
-    final list = _extractList(res.data);
-    return list
-        .map((e) => DeliveryPersonModel.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
-  }
-
-  Future<void> createDeliveryPerson(DeliveryPersonModel model) async {
-    await _dio.post('/delivery-persons', data: model.toJson());
-  }
-
-  Future<void> updateDeliveryPerson(DeliveryPersonModel model) async {
-    await _dio.put('/delivery-persons/${model.id}', data: model.toJson());
-  }
-
-  Future<void> deleteDeliveryPerson(int id) async {
-    await _dio.delete('/delivery-persons/$id');
-  }
-
-  List<dynamic> _extractList(dynamic data) {
+  Future<dynamic> _fetchTrainRows() async {
+    final res = await _dio.get<dynamic>('/trains');
+    final data = res.data;
     if (data is List) return data;
     if (data is Map) {
       for (final key in ['data', 'items', 'results']) {
-        if (data[key] is List) return data[key] as List;
+        if (data[key] is List) return data[key];
       }
     }
     return const [];
   }
+
+  TrainModel _trainFromRow(dynamic row) =>
+      TrainModel.fromJson(Map<String, dynamic>.from(row as Map));
 }

@@ -12,90 +12,67 @@ class AdminProvider extends ChangeNotifier {
 
   List<TrainModel> trains = [];
   List<TrainStopModel> stops = [];
-  List<DeliveryPersonModel> deliveryPersons = [];
 
   Future<void> loadAll() async {
     isLoading = true;
     error = null;
     notifyListeners();
     try {
-      trains = await _api.getTrains();
-      stops = await _api.getStops();
-      deliveryPersons = await _api.getDeliveryPersons();
+      await _loadTrainsAndStops();
+      error = null;
     } catch (e) {
-      error = e.toString();
-    } finally {
-      isLoading = false;
-      notifyListeners();
+      trains = [];
+      stops = [];
+      error = '$e';
     }
+    isLoading = false;
+    notifyListeners();
   }
 
-  Future<bool> saveTrain(TrainModel model, {required bool isEdit}) async {
-    return _runAction(() async {
+  Future<bool> saveTrain(TrainModel model, {required bool isEdit}) {
+    return _runTrainsAction(() async {
       if (isEdit) {
         await _api.updateTrain(model);
       } else {
         await _api.createTrain(model);
       }
-      trains = await _api.getTrains();
     });
   }
 
-  Future<bool> removeTrain(int id) async {
-    return _runAction(() async {
-      await _api.deleteTrain(id);
-      trains = await _api.getTrains();
-    });
+  Future<bool> removeTrain(String id) {
+    return _runTrainsAction(() => _api.deleteTrain(id));
   }
 
-  Future<bool> saveStop(TrainStopModel model, {required bool isEdit}) async {
-    return _runAction(() async {
+  Future<bool> saveStop(TrainStopModel model, {required bool isEdit}) {
+    return _runTrainsAction(() async {
       if (isEdit) {
         await _api.updateStop(model);
       } else {
         await _api.createStop(model);
       }
-      stops = await _api.getStops();
     });
   }
 
-  Future<bool> removeStop(int id) async {
-    return _runAction(() async {
-      await _api.deleteStop(id);
-      stops = await _api.getStops();
-    });
+  Future<bool> removeStop(String trainId, String stopId) {
+    return _runTrainsAction(() => _api.removeStop(trainId, stopId));
   }
 
-  Future<bool> saveDeliveryPerson(
-    DeliveryPersonModel model, {
-    required bool isEdit,
-  }) async {
-    return _runAction(() async {
-      if (isEdit) {
-        await _api.updateDeliveryPerson(model);
-      } else {
-        await _api.createDeliveryPerson(model);
-      }
-      deliveryPersons = await _api.getDeliveryPersons();
-    });
+  Future<void> _loadTrainsAndStops() async {
+    final data = await _api.getTrainsWithStops();
+    trains = data.trains;
+    stops = data.stops;
   }
 
-  Future<bool> removeDeliveryPerson(int id) async {
-    return _runAction(() async {
-      await _api.deleteDeliveryPerson(id);
-      deliveryPersons = await _api.getDeliveryPersons();
-    });
-  }
-
-  Future<bool> _runAction(Future<void> Function() action) async {
+  Future<bool> _runTrainsAction(Future<void> Function() action) async {
     isLoading = true;
     error = null;
     notifyListeners();
     try {
       await action();
+      await _loadTrainsAndStops();
       return true;
     } catch (e) {
-      error = e.toString();
+      error = '$e';
       return false;
     } finally {
       isLoading = false;

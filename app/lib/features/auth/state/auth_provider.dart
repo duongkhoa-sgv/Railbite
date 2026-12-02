@@ -110,6 +110,17 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> refreshProfile() async {
+    if (_token == null) return;
+    try {
+      _user = await _api.profile();
+      await _persistUser(_user!);
+      notifyListeners();
+    } catch (_) {
+      return;
+    }
+  }
+
   void clearError() {
     _error = null;
     notifyListeners();

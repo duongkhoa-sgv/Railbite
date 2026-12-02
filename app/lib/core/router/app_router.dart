@@ -1,16 +1,23 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/admin/screens/admin_screen.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/auth/screens/passenger_login_screen.dart';
 import '../../features/auth/screens/staff_login_screen.dart';
 import '../../features/auth/state/auth_provider.dart';
+import '../../features/cart/screens/cart_screen.dart';
 import '../../features/delivery/screens/delivery_screen.dart';
-import '../../features/home/screens/home_screen.dart';
+import '../../features/home/screens/passenger_shell.dart';
+import '../../features/home/screens/station_picker_screen.dart';
 import '../../features/food/screens/food_screen.dart';
 import '../../features/food/screens/food_detail_screen.dart';
-import '../../features/home/screens/role_home_page.dart';
 import '../../features/restaurant/screens/delivery_persons_screen.dart';
+import '../../features/restaurant/screens/restaurant_orders_screen.dart';
+import '../../features/restaurant/screens/restaurant_foods_screen.dart';
+import '../../features/restaurant/screens/restaurant_shell.dart';
+import '../../features/settings/screens/settings_screen.dart';
+import '../../features/wallet/screens/topup_screen.dart';
 
 GoRouter createRouter(AuthProvider auth) {
   return GoRouter(
@@ -37,6 +44,9 @@ GoRouter createRouter(AuthProvider auth) {
           location.startsWith('/restaurant') &&
           role != 'Restaurant') {
         return _homeForRole(role);
+      }
+      if (location == '/restaurant') {
+        return '/restaurant/food';
       }
       if (role != null && location == '/delivery' && role != 'DeliveryPerson') {
         return _homeForRole(role);
@@ -66,29 +76,96 @@ GoRouter createRouter(AuthProvider auth) {
           ),
         ],
       ),
-      GoRoute(
-        path: '/home',
-        builder: (context, state) => const HomeScreen(),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) => PassengerShell(
+          navigationShell: navigationShell,
+        ),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/home',
+                builder: (context, state) => const FoodScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'foods/:id',
+                    builder: (context, state) => FoodDetailScreen(
+                      id: state.pathParameters['id']!,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/home/cart',
+                builder: (context, state) => const CartScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/home/settings',
+                builder: (context, state) => const SettingsScreen(),
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
-        path: '/home/foods',
-        builder: (context, state) => FoodScreen(stationName: state.uri.queryParameters['station']),
+        path: '/home/station',
+        builder: (context, state) => const StationPickerScreen(),
       ),
       GoRoute(
-        path: '/home/foods/:id',
-        builder: (context, state) => FoodDetailScreen(id: state.pathParameters['id']!),
+        path: '/home/settings/topup',
+        builder: (context, state) => const TopUpScreen(),
       ),
-      GoRoute(
-        path: '/restaurant',
-        builder: (context, state) => const RoleHomePage(role: 'Restaurant'),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) => RestaurantShell(
+          navigationShell: navigationShell,
+        ),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/restaurant/food',
+                builder: (context, state) => const RestaurantFoodsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/restaurant/orders',
+                builder: (context, state) => const RestaurantOrdersScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/restaurant/deliveries',
+                builder: (context, state) =>
+                    const DeliveryScreen(role: 'Restaurant'),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/restaurant/trains',
+                builder: (context, state) => const AdminScreen(),
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: '/restaurant/delivery-persons',
         builder: (context, state) => const RestaurantDeliveryPersonsScreen(),
-      ),
-      GoRoute(
-        path: '/restaurant/deliveries',
-        builder: (context, state) => const DeliveryScreen(role: 'Restaurant'),
       ),
       GoRoute(
         path: '/delivery',
@@ -101,7 +178,7 @@ GoRouter createRouter(AuthProvider auth) {
 String _homeForRole(String? role) {
   switch (role) {
     case 'Restaurant':
-      return '/restaurant';
+      return '/restaurant/food';
     case 'DeliveryPerson':
       return '/delivery';
     default:

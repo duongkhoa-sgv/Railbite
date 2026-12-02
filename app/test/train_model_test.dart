@@ -34,7 +34,20 @@ void main() {
       'isDeliveryAvailable': false,
     });
 
-    expect(stop.timeLabel, '--:--');
+    expect(stop.timeLabel, isNull);
     expect(stop.isDeliveryAvailable, isFalse);
+  });
+
+  test('TrainStop ISO times render full date label', () {
+    final stop = TrainStop.fromJson(<String, dynamic>{
+      'id': 's3',
+      'stationName': 'KSR Bengaluru',
+      'stopOrder': 1,
+      'arrivalTime': '2026-12-02T06:00:00',
+      'departureTime': '2026-12-02T06:10:00',
+      'isDeliveryAvailable': true,
+    });
+
+    expect(stop.timeLabel, '02/12/2026 06:00');
   });
 }

@@ -52,11 +52,17 @@ class TrainStop {
     );
   }
 
-  String get timeLabel {
+  /// "2026-12-02T06:00:00" → "02/12/2026 06:00"; null khi chưa có giờ.
+  String? get timeLabel {
     final value = arrivalTime ?? departureTime;
-    if (value == null || value.length < 5) {
-      return '--:--';
+    if (value == null || value.isEmpty) return null;
+    if (value.length >= 16 && value.contains('T')) {
+      final date = value.substring(0, 10);
+      final time = value.substring(11, 16);
+      return '${date.substring(8, 10)}/${date.substring(5, 7)}/'
+          '${date.substring(0, 4)} $time';
     }
-    return value.substring(0, 5);
+    // Giá trị cũ dạng "06:00:00".
+    return value.length >= 5 ? value.substring(0, 5) : null;
   }
 }

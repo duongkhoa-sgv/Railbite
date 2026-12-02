@@ -1,3 +1,5 @@
+import '../../../core/utils/currency.dart';
+
 class FoodCategory {
   const FoodCategory({required this.id, required this.name});
   final String id;
@@ -24,5 +26,5 @@ class Food {
     restaurantId: json['restaurantId'] as String?,
     description: json['description'] as String?, imageUrl: json['imageUrl'] as String?,
   );
-  String get priceLabel => '${price.toStringAsFixed(price % 1 == 0 ? 0 : 2)} đ';
+  String get priceLabel => formatVnd(price);
 }

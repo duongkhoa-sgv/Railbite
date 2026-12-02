@@ -31,3 +31,6 @@ appsettings.*.local.json
 .env
 .env.*
 !.env.example
+
+# ===== Runtime uploads =====
+src/Railbite.Api/wwwroot/uploads/

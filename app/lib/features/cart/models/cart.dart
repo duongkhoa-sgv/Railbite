@@ -85,6 +85,7 @@ class PlacedOrder {
     required this.totalAmount,
     required this.items,
     this.createdAt,
+    this.failedDeliveryAttempts = 0,
   });
 
   final String id;
@@ -92,6 +93,7 @@ class PlacedOrder {
   final String status;
   final num totalAmount;
   final DateTime? createdAt;
+  final int failedDeliveryAttempts;
   final List<PlacedOrderItem> items;
 
   factory PlacedOrder.fromJson(Map<String, dynamic> json) => PlacedOrder(
@@ -100,6 +102,7 @@ class PlacedOrder {
         status: (json['status'] ?? '').toString(),
         totalAmount: (json['totalAmount'] as num?) ?? 0,
         createdAt: _parseUtc(json['createdAt']),
+        failedDeliveryAttempts: _toInt(json['failedDeliveryAttempts']),
         items: (json['items'] as List?)
                 ?.whereType<Map<String, dynamic>>()
                 .map(PlacedOrderItem.fromJson)

@@ -16,4 +16,5 @@ public interface ICartWalletService
     Task<WalletDto> ConfirmQrTopUpAsync(Guid passengerId, Guid challengeId, CancellationToken ct = default);
     Task<PlacedOrderDto> CheckoutAsync(Guid passengerId, CheckoutRequest request, CancellationToken ct = default);
     Task<IReadOnlyList<PlacedOrderDto>> GetPlacedOrdersAsync(Guid passengerId, CancellationToken ct = default);
+    Task<PlacedOrderDto> CancelPlacedOrderAsync(Guid passengerId, Guid orderId, CancellationToken ct = default);
 }

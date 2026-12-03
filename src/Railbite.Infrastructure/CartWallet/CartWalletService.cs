@@ -154,11 +154,39 @@ public class CartWalletService(AppDbContext db, TopUpChallengeStore challenges) 
 
     public async Task<IReadOnlyList<PlacedOrderDto>> GetPlacedOrdersAsync(Guid passengerId, CancellationToken ct = default)
     {
-        var rows = await db.Orders.AsNoTracking().Include(x => x.Items)
+        var rows = await db.Orders.AsNoTracking().Include(x => x.Items).Include(x => x.Delivery)
             .Where(x => x.PassengerId == passengerId)
             .OrderByDescending(x => x.CreatedAt)
             .ToListAsync(ct);
         return rows.Select(MapOrderToPlaced).ToList();
+    }
+
+    public async Task<PlacedOrderDto> CancelPlacedOrderAsync(Guid passengerId, Guid orderId, CancellationToken ct = default)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var order = await db.Orders.Include(x => x.Items).Include(x => x.Delivery)
+            .FirstOrDefaultAsync(x => x.Id == orderId && x.PassengerId == passengerId, ct)
+            ?? throw new NotFoundException("Order not found.");
+        if (order.Status == OrderStatus.Delivered)
+            throw new AppValidationException("Đơn đã giao thành công, không thể hủy.");
+        if (order.Status == OrderStatus.Cancelled)
+            throw new AppValidationException("Đơn đã hủy.");
+        var wallet = await LoadWallet(passengerId, ct);
+        if (wallet.Balance > 9999999999999999.99m - order.TotalAmount)
+            throw new AppValidationException("Balance limit exceeded.");
+        wallet.Balance += order.TotalAmount;
+        db.Transactions.Add(new Transaction
+        {
+            WalletId = wallet.Id,
+            Amount = order.TotalAmount,
+            Type = TransactionType.Credit,
+            Description = $"Hoàn tiền hủy đơn #{order.Id.ToString()[..8]}"
+        });
+        order.Status = OrderStatus.Cancelled;
+        order.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return MapOrderToPlaced(order);
     }
 
     private static PlacedOrderDto MapOrderToPlaced(Order order) => new(
@@ -166,6 +194,7 @@ public class CartWalletService(AppDbContext db, TopUpChallengeStore challenges) 
         order.DeliveryAddress ?? string.Empty,
         order.Status.ToString(),
         order.TotalAmount,
+        order.Delivery?.FailedAttempts ?? 0,
         order.CreatedAt,
         order.Items.Select(i => new PlacedOrderItemDto(i.FoodId, i.FoodName, i.Quantity, i.UnitPrice)).ToList());
 

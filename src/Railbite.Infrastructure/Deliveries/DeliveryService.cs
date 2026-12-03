@@ -139,6 +139,11 @@ public class DeliveryService : IDeliveryService
             throw new NotFoundException("Associated order not found.");
         }
 
+        if (delivery.Order.Status == OrderStatus.Cancelled)
+        {
+            throw new AppValidationException("Đơn hàng đã bị hủy.");
+        }
+
         var now = DateTime.UtcNow;
 
         if (request.Status == OrderStatus.OutForDelivery)

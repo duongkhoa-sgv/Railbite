@@ -25,4 +25,6 @@ public class CartController(ICartWalletService service) : ControllerBase
     public async Task<IActionResult> CheckoutAsync(CheckoutRequest request, CancellationToken ct) => Ok(await service.CheckoutAsync(GetUserId(), request, ct));
     [HttpGet("placed-orders")]
     public async Task<IActionResult> GetPlacedOrdersAsync(CancellationToken ct) => Ok(await service.GetPlacedOrdersAsync(GetUserId(), ct));
+    [HttpPost("placed-orders/{id:guid}/cancel")]
+    public async Task<IActionResult> CancelPlacedOrderAsync(Guid id, CancellationToken ct) => Ok(await service.CancelPlacedOrderAsync(GetUserId(), id, ct));
 }

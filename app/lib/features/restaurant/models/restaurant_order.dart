@@ -74,7 +74,9 @@ class RestaurantOrder {
       !const {'Delivered', 'Cancelled', 'Rejected'}.contains(status);
 
   bool get isCompletedToday {
-    if (!isDelivered || updatedAt == null) return false;
+    if (!(status == 'Delivered' || status == 'Cancelled') || updatedAt == null) {
+      return false;
+    }
     final now = DateTime.now();
     final date = updatedAt!;
     return date.year == now.year &&

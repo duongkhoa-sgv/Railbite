@@ -146,6 +146,48 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
+  Future<void> _cancel(PlacedOrder order) async {
+    final provider = context.read<CartProvider>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hủy đơn hàng?'),
+        content: Text(
+          'Đơn tại ${order.stationName} sẽ bị hủy và hoàn lại '
+          '${order.totalLabel} vào ví.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Không'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Hủy đơn'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final ok = await provider.cancelOrder(order.id);
+    if (!mounted) return;
+    if (ok) {
+      await context.read<AuthProvider>().refreshProfile();
+    }
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Đã hủy đơn và hoàn tiền.'
+              : provider.error ?? 'Không thể hủy đơn.',
+        ),
+      ),
+    );
+  }
+
   Widget _buildStationSection(BuildContext context, CartProvider provider) {
     final colors = Theme.of(context).colorScheme;
     final station = provider.selectedStation;
@@ -210,7 +252,11 @@ class _CartScreenState extends State<CartScreen> {
         )
       else
         for (final order in provider.placedOrders)
-          _PlacedOrderCard(order: order, onReorder: () => _reorder(order)),
+          _PlacedOrderCard(
+            order: order,
+            onReorder: () => _reorder(order),
+            onCancel: () => _cancel(order),
+          ),
       const SizedBox(height: 12),
     ];
   }
@@ -413,10 +459,15 @@ class _CartItemCard extends StatelessWidget {
 }
 
 class _PlacedOrderCard extends StatelessWidget {
-  const _PlacedOrderCard({required this.order, required this.onReorder});
+  const _PlacedOrderCard({
+    required this.order,
+    required this.onReorder,
+    required this.onCancel,
+  });
 
   final PlacedOrder order;
   final VoidCallback onReorder;
+  final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -467,11 +518,21 @@ class _PlacedOrderCard extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                TextButton.icon(
-                  onPressed: onReorder,
-                  icon: const Icon(Icons.replay, size: 18),
-                  label: const Text('Đặt lại'),
-                ),
+                if (order.status == 'Delivered' || order.status == 'Cancelled')
+                  TextButton.icon(
+                    onPressed: onReorder,
+                    icon: const Icon(Icons.replay, size: 18),
+                    label: const Text('Đặt lại'),
+                  )
+                else
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colors.error,
+                    ),
+                    onPressed: onCancel,
+                    icon: const Icon(Icons.close, size: 18),
+                    label: const Text('Hủy đơn'),
+                  ),
               ],
             ),
           ],
@@ -489,6 +550,14 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = _statusColor(order.status, Theme.of(context).colorScheme);
+    final attempts = order.failedDeliveryAttempts;
+    final label = attempts <= 0
+        ? order.statusLabel
+        : order.status == 'DeliveryFailed'
+            ? '${order.statusLabel} ($attempts/2)'
+            : order.status == 'Cancelled' && attempts >= 2
+                ? '${order.statusLabel} ($attempts/2)'
+                : '${order.statusLabel} · $attempts lần thất bại';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -496,7 +565,7 @@ class _StatusChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        order.statusLabel,
+        label,
         style: TextStyle(
           color: color,
           fontSize: 12,

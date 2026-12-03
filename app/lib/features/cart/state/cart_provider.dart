@@ -66,6 +66,20 @@ class CartProvider extends ChangeNotifier {
     }
   }
 
+  Future<bool> cancelOrder(String orderId) async {
+    error = null;
+    try {
+      await _api.cancelPlacedOrder(orderId);
+      placedOrders = await _api.getPlacedOrders();
+      notifyListeners();
+      return true;
+    } catch (e) {
+      error = _message(e);
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<int> reorder(PlacedOrder order) async {
     error = null;
     var added = 0;

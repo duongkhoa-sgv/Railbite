@@ -63,4 +63,11 @@ class CartApi {
         .map(PlacedOrder.fromJson)
         .toList();
   }
+
+  Future<PlacedOrder> cancelPlacedOrder(String orderId) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '$_basePath/placed-orders/$orderId/cancel',
+    );
+    return PlacedOrder.fromJson(response.data ?? const <String, dynamic>{});
+  }
 }

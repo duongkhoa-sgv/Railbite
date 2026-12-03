@@ -75,7 +75,7 @@ class _RestaurantOrdersScreenState extends State<RestaurantOrdersScreen>
                 _buildList(context, provider.pendingOrders,
                     'Không có đơn đang xử lý.'),
                 _buildList(context, provider.dailyOrders,
-                    'Chưa có đơn hoàn thành hôm nay.'),
+                    'Chưa có đơn hoàn thành/hủy hôm nay.'),
                 _buildList(context, provider.orders, 'Chưa có đơn hàng.'),
               ],
             ),

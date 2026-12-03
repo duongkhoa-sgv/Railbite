@@ -7,6 +7,7 @@ public class Ticket
     public Passenger? Passenger { get; set; }
 
     public string PnrNumber { get; set; } = string.Empty;
+    public string? ImageUrl { get; set; }
     public Guid TrainId { get; set; }
     public Train? Train { get; set; }
     public Guid FromStopId { get; set; }

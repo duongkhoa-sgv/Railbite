@@ -11,6 +11,7 @@ public class TicketConfiguration : IEntityTypeConfiguration<Ticket>
         b.ToTable("Tickets");
         b.HasKey(x => x.Id);
         b.Property(x => x.PnrNumber).IsRequired().HasMaxLength(30);
+        b.Property(x => x.ImageUrl).HasMaxLength(500);
         b.Property(x => x.Coach).HasMaxLength(10);
         b.Property(x => x.SeatNumber).HasMaxLength(10);
         b.HasIndex(x => x.PnrNumber);

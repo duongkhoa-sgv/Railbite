@@ -21,6 +21,8 @@ using Railbite.Infrastructure.Deliveries;
 using Railbite.Api.Services;
 using Railbite.Application.Orders;
 using Railbite.Infrastructure.Orders;
+using Railbite.Application.Tickets;
+using Railbite.Infrastructure.Tickets;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,6 +40,7 @@ builder.Services.AddScoped<ICartWalletService, CartWalletService>();
 builder.Services.AddScoped<IDeliveryPersonService, DeliveryPersonService>();
 builder.Services.AddScoped<IDeliveryService, DeliveryService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<ITicketService, TicketService>();
 builder.Services.AddSingleton<TopUpChallengeStore>();
 builder.Services.AddHostedService<OrderCleanupService>();
 builder.Services.AddDbContext<AppDbContext>(options =>

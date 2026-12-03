@@ -283,6 +283,10 @@ namespace Railbite.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("FromStopId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<bool>("IsConfirmed")
                         .HasColumnType("bit");
 

@@ -1,5 +1,5 @@
 @startuml RailbiteArchitecture
-title Railbite — System Architecture
+title Railbite — System Architecture (current)
 
 skinparam componentStyle rectangle
 
@@ -9,71 +9,66 @@ actor "Delivery Person" as Delivery
 cloud "Google Identity" as Google
 
 package "Flutter Mobile App (Android)" {
-  [Auth & Profile\n(Google + staff login)] as AuthUI
-  [Home & Availability] as HomeUI
-  [Food Catalog & Cart] as FoodUI
-  [Ticket, Order & Payment] as OrderUI
-  [Delivery App] as DeliveryUI
-  [Restaurant Management\n(Delivery Accounts)] as RestaurantUI
-  [API Client\n(Dio + JWT Interceptor)] as ApiClient
+  [Passenger Shell\nMenu · Cart · Settings] as PassengerUI
+  [Restaurant Shell\nFoods · Orders · Delivery · Trains] as RestaurantUI
+  [Delivery Person\nAssigned Deliveries] as DeliveryUI
+  [API Client\n(Dio + JWT interceptor)] as ApiClient
 }
 
 package "ASP.NET Core API (net10.0)" {
-  [Auth Controller\n(/auth/google, /auth/login)] as AuthApi
-  [Trains & Availability] as TrainApi
-  [Foods / Cart / Wallet] as CatalogApi
-  [Orders & Tickets] as OrderApi
-  [Deliveries] as DeliveryApi
-  [Restaurant Delivery Accounts] as RestaurantApi
-  [JWT Authentication\nMiddleware] as Jwt
+  [Auth\n/googlesign-in, /login] as AuthApi
+  [Trains & Stops\nCRUD + availability] as TrainApi
+  [Catalog\ncategories, foods, image upload] as CatalogApi
+  [Cart & Checkout\n/cart, /cart/checkout] as CartApi
+  [Wallet\nbalance, QR top-up, transactions] as WalletApi
+  [Restaurant Orders\nlist, confirm] as OrdersApi
+  [Deliveries\nassign, status, my deliveries] as DeliveryApi
+  [Delivery Accounts\n/restaurant/delivery-persons] as AccountApi
+  [JWT Authentication\nrole-based authorization] as Jwt
+  [Order Cleanup\nBackgroundService] as Cleanup
 }
 
 package "Infrastructure" {
-  [EF Core 10\nAppDbContext (TPT)] as Ef
+  [EF Core 10\nAppDbContext + Configurations] as Ef
+  [BCrypt + JWT token service] as Security
   database "SQL Server Express\nDatabase: Railbite" as Db
+  folder "Local uploads\n/wwwroot/uploads" as Files
 }
 
 Passenger --> Google : Google Sign-In
-Passenger --> AuthUI
-Passenger --> HomeUI
-Passenger --> FoodUI
-Passenger --> OrderUI
-Restaurant --> AuthUI
+Passenger --> PassengerUI
 Restaurant --> RestaurantUI
-Delivery --> AuthUI
 Delivery --> DeliveryUI
 
-AuthUI --> Google : ID token
-AuthUI --> ApiClient
-HomeUI --> ApiClient
-FoodUI --> ApiClient
-OrderUI --> ApiClient
-DeliveryUI --> ApiClient
+PassengerUI --> ApiClient
 RestaurantUI --> ApiClient
+DeliveryUI --> ApiClient
 
-ApiClient --> Jwt : REST / JSON
+ApiClient --> Jwt : REST / JSON (Bearer)
 Jwt --> AuthApi
 Jwt --> TrainApi
 Jwt --> CatalogApi
-Jwt --> OrderApi
+Jwt --> CartApi
+Jwt --> WalletApi
+Jwt --> OrdersApi
 Jwt --> DeliveryApi
-Jwt --> RestaurantApi
+Jwt --> AccountApi
 
 AuthApi --> Ef
 TrainApi --> Ef
 CatalogApi --> Ef
-OrderApi --> Ef
+CartApi --> Ef
+WalletApi --> Ef
+OrdersApi --> Ef
 DeliveryApi --> Ef
-RestaurantApi --> Ef
-
+AccountApi --> Ef
+Cleanup --> Ef
+CatalogApi --> Files
 Ef --> Db
+AuthApi --> Security
 
-note right of Db
-  Tables (TPT):
-  Users / Passengers / Restaurants / DeliveryPersons
-  Categories / Foods / Trains / TrainStops
-  Carts / CartItems / Wallets / Transactions
-  Tickets / Orders / OrderItems / Deliveries
-  No Admins or RestaurantStaff tables.
+note bottom of Cleanup
+  Deletes Delivered / Cancelled (2 failed
+  deliveries) orders older than 10 days.
 end note
 @enduml

@@ -5,28 +5,28 @@ left to right direction
 actor "Delivery Person" as D
 
 rectangle "Railbite — Delivery Person Module" {
-  usecase "Login" as UC0
-  usecase "View Pending Orders" as UC1
-  usecase "View Order Details" as UC2
-  usecase "View Passenger Details" as UC3
-  usecase "View Train Details" as UC4
-  usecase "View Drop Details" as UC5
-  usecase "Update Delivery Status" as UC6
-  usecase "Location Updates\n(Future Work)" as UC7
+  usecase "Đăng nhập" as UC1
+  usecase "Xem đơn chưa giao" as UC2
+  usecase "Xem nhóm đơn đang giao" as UC2a
+  usecase "Xem nhóm đơn giao thất bại" as UC2b
+  usecase "Xem đơn giao thành công" as UC3
+  usecase "Báo giao hàng thành công" as UC4
+  usecase "Báo giao thất bại" as UC5
+  usecase "Đăng xuất" as UC6
 }
 
-D --> UC0
 D --> UC1
+D --> UC2
+D --> UC3
+D --> UC6
 
-UC1 ..> UC2
-UC2 ..> UC3
-UC2 ..> UC4
-UC2 ..> UC5
-UC2 ..> UC6
-D ..> UC7
+UC2 <.. UC2a : <<extend>>
+UC2 <.. UC2b : <<extend>>
+UC2a ..> UC4
+UC2a ..> UC5
 
-note bottom of UC7
-  Out of MVP scope (5-day sprint).
-  Documented as future work.
+note bottom of UC5
+  Giao thất bại lần 1: đơn chờ quán phân công lại.
+  Giao thất bại lần 2: đơn tự động bị hủy (Cancelled).
 end note
 @enduml

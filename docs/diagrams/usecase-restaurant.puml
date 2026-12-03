@@ -5,54 +5,45 @@ left to right direction
 actor "Restaurant" as R
 
 rectangle "Railbite — Restaurant Module" {
-  usecase "Login" as UC0
+  usecase "Đăng nhập" as UC1
 
-  usecase "Manage Food" as UC1
-  usecase "Add / Update / Delete / View Food" as UC1a
-  usecase "Enable / Disable Food" as UC1b
-  usecase "Set Food Preparation Time" as UC1c
+  usecase "Quản lý món ăn" as UC2
+  usecase "Thêm / Sửa / Xóa món" as UC2a
+  usecase "Chọn ảnh món (upload)" as UC2b
+  usecase "Bật / Tắt bán món" as UC2c
+  usecase "Lọc món theo danh mục" as UC2d
 
-  usecase "View Pending Orders" as UC2
-  usecase "Approve / Reject / Cancel Order" as UC3
-  usecase "Assign Delivery Person" as UC4
-  usecase "Update Order Status" as UC5
+  usecase "Xem đơn hàng" as UC3
+  usecase "Xem đơn Pending / Daily / All" as UC3a
+  usecase "Xác nhận đơn" as UC4
+  usecase "Phân công / Phân công lại giao hàng" as UC5
 
-  usecase "View Today's Orders" as UC6
-  usecase "View All Orders" as UC7
-  usecase "Filter Orders by Date" as UC8
+  usecase "Quản lý tài khoản giao hàng" as UC6
+  usecase "Đặt lại mật khẩu / Khóa / Mở khóa" as UC6a
 
-  usecase "Manage Delivery Person Accounts" as UC9
-  usecase "Create / Update / View\nDelivery Person" as UC9a
-  usecase "Reset Password / Lock / Unlock\nDelivery Person" as UC9b
-
-  usecase "Manage Trains" as UC10
-  usecase "Add / Update / Delete / View Train" as UC10a
-
-  usecase "Manage Stops" as UC11
-  usecase "Add / Update / Delete / View Stops\n(Delivery / Arrival Time)" as UC11a
+  usecase "Quản lý tàu" as UC7
+  usecase "Quản lý ga dừng" as UC8
+  usecase "Nhập ngày/giờ ga dừng" as UC8a
+  usecase "Bật / Tắt giao món tại ga" as UC8b
 }
 
-R --> UC0
 R --> UC1
 R --> UC2
+R --> UC3
+R --> UC4
+R --> UC5
 R --> UC6
 R --> UC7
-R --> UC9
-R --> UC10
-R --> UC11
+R --> UC8
 
-UC1 <.. UC1a : <<extend>>
-UC1 <.. UC1b : <<extend>>
-UC1 <.. UC1c : <<extend>>
-
-UC2 ..> UC3
-UC2 ..> UC4
-UC2 ..> UC5
-
-UC7 ..> UC8 : <<extend>>
-
-UC9 <.. UC9a : <<extend>>
-UC9 <.. UC9b : <<extend>>
-UC10 <.. UC10a : <<extend>>
-UC11 <.. UC11a : <<extend>>
+UC2 <.. UC2a : <<extend>>
+UC2 <.. UC2b : <<extend>>
+UC2 <.. UC2c : <<extend>>
+UC2 <.. UC2d : <<extend>>
+UC3 <.. UC3a : <<extend>>
+UC3 ..> UC4
+UC4 ..> UC5
+UC6 <.. UC6a : <<extend>>
+UC8 <.. UC8a : <<extend>>
+UC8 <.. UC8b : <<extend>>
 @enduml

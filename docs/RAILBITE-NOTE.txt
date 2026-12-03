@@ -1,0 +1,103 @@
+RAILBITE — GHI CHÚ DỰ ÁN
+========================
+
+1. CẤU TRÚC THƯ MỤC
+-------------------
+Railbite/
+├── src/                                Backend ASP.NET Core (4 lớp)
+│   ├── Railbite.Domain/                Entities + Enums (lõi nghiệp vụ)
+│   │   ├── Entities/                   User, Passenger, Restaurant, DeliveryPerson,
+│   │   │                               Category, Food, Train, TrainStop, Ticket,
+│   │   │                               Cart, CartItem, Wallet, Transaction,
+│   │   │                               Order, OrderItem, Delivery
+│   │   └── Enums/                      OrderStatus, TransactionType, UserRole
+│   ├── Railbite.Application/           DTOs, interfaces, quy tắc nghiệp vụ
+│   │   ├── Auth/  CartWallet/  Common/  Deliveries/
+│   │   ├── DeliveryAccounts/  Foods/  Orders/  Trains/
+│   ├── Railbite.Infrastructure/        EF Core, migrations, hiện thực service
+│   │   ├── Auth/  CartWallet/  Deliveries/  DeliveryAccounts/
+│   │   ├── Foods/  Orders/  Trains/  Persistence/
+│   └── Railbite.Api/                   Controller, middleware, DI, Program.cs
+│       ├── Auth/  Controllers/  Middleware/  Services/
+│       └── wwwroot/uploads/            Ảnh món (runtime, gitignore)
+│
+├── app/                                Ứng dụng Flutter (Android)
+│   ├── lib/
+│   │   ├── core/                       config, network (Dio+JWT), router,
+│   │   │                               theme, widgets, utils
+│   │   └── features/
+│   │       ├── auth/  admin/  delivery/  food/  home/
+│   │       ├── restaurant/             shell, foods, orders, delivery accounts
+│   │       ├── cart/  wallet/  settings/
+│   │       ├── order/  ticket/         thư mục trống (chưa dùng)
+│   │   (mỗi feature: data/ · models/ · state/ · screens/)
+│   ├── test/                           3 test mô hình tàu + 3 test đăng nhập
+│   └── pubspec.yaml
+│
+├── docs/
+│   ├── diagrams/                       PlantUML: architecture, class,
+│   │                                   usecase (passenger/restaurant/delivery),
+│   │                                   erd, order-state, sequence, activity
+│   ├── report/                         Báo cáo PT&TK: HTML, DOCX, images, script build
+│   └── remaining-tasks.txt
+├── README.md
+└── .gitignore
+
+2. CÔNG NGHỆ SỬ DỤNG
+--------------------
+- Backend: ASP.NET Core net10.0, C#, kiến trúc 4 lớp (Api / Application / Domain / Infrastructure)
+- ORM / DB: EF Core 10.0.x, Code-first Migrations, SQL Server Express .\SQLEXPRESS, DB Railbite
+- Xác thực: JWT Bearer (12 giờ) + role-based authorization; BCrypt hash mật khẩu;
+  Google Sign-In (ID token) cho Passenger
+- API: REST JSON, ASP.NET Controllers, OpenAPI (/openapi/v1.json),
+  middleware xử lý lỗi thống nhất (400/401/403/404/409)
+- Background: BackgroundService dọn đơn Delivered/Cancelled quá 10 ngày
+  (lúc start + mỗi 12 giờ)
+- Upload ảnh: lưu file cục bộ wwwroot/uploads, phục vụ qua StaticFiles
+- Mobile: Flutter 3.50 / Dart 3.14, Material 3 (material_ui),
+  go_router (StatefulShellRoute), provider, dio (+ interceptor JWT),
+  shared_preferences, image_picker, qr_flutter
+- Sơ đồ: PlantUML (nguồn docs/diagrams, render PNG)
+- Báo cáo: Python (python-docx, lxml, Pillow) sinh .docx; Kroki render PlantUML;
+  Microsoft Word để mở/kiểm tra
+- Môi trường: .NET SDK 10, Flutter 3.50, Android SDK/emulator (Pixel_API36), Git/GitHub
+
+3. VAI TRÒ VÀ TÀI KHOẢN SEED
+----------------------------
+- Passenger: đăng nhập Google; hệ thống tự tạo Passenger + Wallet + Cart ở lần đầu
+- Restaurant: restaurant@railbite.local — mật khẩu từ user-secrets Seed:Password
+- DeliveryPerson: delivery@railbite.local — mật khẩu từ user-secrets Seed:Password
+
+4. CHỨC NĂNG CHÍNH THEO VAI TRÒ
+-------------------------------
+- Passenger: xem/tìm/lọc món theo danh mục (chip thu gọn/mở rộng), chọn ga nhận món,
+  giỏ hàng (1–99), thanh toán bằng ví, nạp ví bằng QR, xem đơn đã đặt và đặt lại đơn,
+  cài đặt (hồ sơ/số dư/đăng xuất).
+- Restaurant: quản lý món (thêm/sửa/xóa vĩnh viễn, ảnh, danh mục, bật/tắt bán,
+  lọc danh mục), xem đơn Pending/Daily/All, xác nhận đơn, phân công/phân công lại
+  nhân viên giao, quản lý tài khoản giao hàng, quản lý tàu và ga dừng.
+- DeliveryPerson: tab Chưa giao (nhóm Đang giao + Giao thất bại) và Giao thành công;
+  báo giao thành công hoặc giao thất bại.
+
+5. QUY TẮC NGHIỆP VỤ QUAN TRỌNG
+-------------------------------
+- Giá món > 0; số lượng giỏ 1–99; tiền nạp 10.000–10.000.000 VNĐ.
+- Thanh toán: giỏ không rỗng, đã chọn ga, đủ số dư, mọi món cùng một quán.
+- Chỉ đơn Approved mới được phân công; đơn DeliveryFailed được phân công lại.
+- Giao thất bại 2 lần -> đơn tự động Cancelled.
+- Đơn Delivered/Cancelled bị xóa sau 10 ngày.
+- Ga dừng: tạo mới phải ở tương lai; sửa chỉ chặn khi đổi sang quá khứ.
+- Không xóa món đã có trong OrderItems; xóa món sẽ xóa các dòng giỏ liên quan.
+
+6. LỆNH CHẠY NHANH
+------------------
+Backend:
+  dotnet ef database update --project src/Railbite.Infrastructure --startup-project src/Railbite.Api
+  dotnet run --project src/Railbite.Api
+
+Flutter:
+  cd app
+  flutter run --dart-define=GOOGLE_WEB_CLIENT_ID=<web-client-id>
+
+- Emulator gọi API qua http://10.0.2.2:5000/api/v1
+- Kiểm tra backend: GET http://localhost:5000/health

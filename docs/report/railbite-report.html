@@ -1,0 +1,505 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>Railbite - Báo cáo phân tích thiết kế hệ thống</title>
+<style>
+body{font-family:'Times New Roman',serif;font-size:13pt;line-height:1.5;margin:0;}
+h1{font-size:16pt;text-transform:uppercase;text-align:center;page-break-before:always;}
+h2{font-size:14pt;margin-bottom:6px;}
+h3{font-size:13pt;margin-bottom:4px;}
+p{text-align:justify;margin:6px 0;}
+table{border-collapse:collapse;width:100%;font-size:11pt;margin:8px 0 12px;}
+th,td{border:1px solid #333;padding:4px 6px;vertical-align:top;}
+th{background:#e8eef7;}
+.caption{text-align:center;font-style:italic;font-size:11pt;margin:4px 0 14px;}
+figure{text-align:center;margin:10px 0;}
+img{max-width:100%;}
+.cover{text-align:center;font-size:14pt;line-height:1.9;margin-top:60px;}
+.cover .title{font-size:22pt;font-weight:bold;margin:28px 0;}
+ul,ol{margin:6px 0 10px 24px;}
+</style>
+</head>
+<body>
+
+<div class="cover">
+<p><b>TRƯỜNG ĐẠI HỌC ............................</b></p>
+<p><b>KHOA ........................................</b></p>
+<p style="margin-top:60px;">BÁO CÁO MÔN HỌC</p>
+<p class="title">PHÂN TÍCH THIẾT KẾ HỆ THỐNG</p>
+<p>Đề tài:</p>
+<p class="title">RAILBITE — ỨNG DỤNG ĐẶT MÓN ĂN TRÊN TÀU</p>
+<p style="margin-top:50px;">Giảng viên hướng dẫn: ............................</p>
+<p>Sinh viên thực hiện: ............................</p>
+<p>Mã số sinh viên: ............................</p>
+<p>Lớp: ............................</p>
+<p style="margin-top:40px;">Năm 2026</p>
+</div>
+
+<div style="page-break-after:always;"></div>
+
+<h1 style="page-break-before:avoid;">MỤC LỤC</h1>
+<p>[[TOC]]</p>
+
+<h1>CHƯƠNG 1. GIỚI THIỆU</h1>
+
+<h2>1.1. Bối cảnh và mục tiêu</h2>
+<p>Trên các chuyến tàu đường dài, hành khách thường có nhu cầu đặt đồ ăn tại ga dừng nhưng việc trao đổi trực tiếp với nhà hàng gặp nhiều hạn chế: không rõ món nào còn bán, không biết ga nào hỗ trợ giao món, và việc thanh toán tiền mặt mất thời gian. <b>Railbite</b> là ứng dụng di động cho phép hành khách xem thực đơn, chọn ga nhận món, đặt món và thanh toán bằng ví nội bộ; nhà hàng xác nhận đơn và phân công nhân viên giao hàng; nhân viên giao cập nhật kết quả giao hàng. Toàn bộ trạng thái đơn được đồng bộ giữa ba vai trò.</p>
+<p>Mục tiêu của hệ thống: (1) số hóa quy trình đặt món – thanh toán – giao món; (2) cung cấp giao diện riêng cho hành khách, quán và nhân viên giao; (3) bảo đảm tính nhất quán dữ liệu khi trừ tiền ví và tạo đơn; (4) tự động dọn dẹp dữ liệu đơn cũ theo quy định lưu trữ.</p>
+
+<h2>1.2. Phạm vi và tác nhân</h2>
+<table>
+<tr><th style="width:18%">Tác nhân</th><th style="width:32%">Vai trò</th><th>Chức năng chính</th></tr>
+<tr><td>Passenger (hành khách)</td><td>Người đặt món ăn trên tàu</td><td>Đăng nhập Google; xem/lọc thực đơn; giỏ hàng; chọn ga; thanh toán bằng ví; nạp ví bằng QR; xem đơn đã đặt và đặt lại đơn.</td></tr>
+<tr><td>Restaurant (quán)</td><td>Đơn vị cung cấp món</td><td>Quản lý món ăn và danh mục; xác nhận đơn; phân công/phân công lại nhân viên giao; quản lý tài khoản giao hàng; quản lý tàu và ga dừng.</td></tr>
+<tr><td>DeliveryPerson (nhân viên giao)</td><td>Người giao món tại ga</td><td>Xem đơn được phân công (đang giao/giao thất bại/đã giao); báo giao thành công hoặc giao thất bại.</td></tr>
+</table>
+<p>Phạm vi báo cáo tập trung vào các chức năng đã hiện thực và kiểm thử trên môi trường cục bộ (SQL Server Express, API ASP.NET Core, ứng dụng Flutter chạy trên Android emulator).</p>
+
+<h2>1.3. Công nghệ sử dụng</h2>
+<table>
+<tr><th style="width:22%">Thành phần</th><th>Công nghệ</th></tr>
+<tr><td>Backend</td><td>ASP.NET Core (.NET 10), EF Core 10, SQL Server Express</td></tr>
+<tr><td>Xác thực</td><td>JWT (hết hạn 12 giờ), BCrypt, Google Sign-In cho hành khách</td></tr>
+<tr><td>Mobile</td><td>Flutter 3.50 (Dart 3.14), go_router, provider, dio, qr_flutter</td></tr>
+<tr><td>Tài liệu/sơ đồ</td><td>PlantUML (nguồn trong <i>docs/diagrams</i>)</td></tr>
+<tr><td>Lưu trữ ảnh</td><td>Thư mục cục bộ <i>wwwroot/uploads</i> (phục vụ qua static files)</td></tr>
+</table>
+
+<h1>CHƯƠNG 2. KHẢO SÁT VÀ YÊU CẦU</h1>
+
+<h2>2.1. Quy trình nghiệp vụ hiện tại</h2>
+<p><b>Hành khách:</b> Đăng nhập bằng Google → chọn ga nhận món (ga phải hỗ trợ giao món) → xem/tìm/lọc món theo danh mục → thêm món vào giỏ → mở giỏ, kiểm tra tổng tiền và ga nhận → thanh toán bằng ví. Nếu số dư không đủ, hệ thống gợi ý nạp tiền bằng mã QR. Sau khi thanh toán, đơn được tạo ở trạng thái “Chờ xác nhận”.</p>
+<p><b>Quán:</b> Nhận đơn mới ở tab “Pending” → bấm “Xác nhận” (đơn chuyển “Đã xác nhận”) → chọn nhân viên giao hàng để phân công (đơn chuyển “Đang giao hàng”). Quán cũng quản lý món ăn, tài khoản giao hàng, tàu và ga dừng.</p>
+<p><b>Nhân viên giao:</b> Đăng nhập → xem đơn đang giao → báo “Giao hàng thành công” hoặc “Giao thất bại”. Nếu giao thất bại lần đầu, đơn trở về chờ quán phân công lại; nếu thất bại lần thứ hai, đơn tự động bị hủy.</p>
+
+<h2>2.2. Tác nhân và ca sử dụng</h2>
+<figure>
+<img src="images/diagrams/usecase-passenger.png" width="640">
+</figure>
+<p class="caption">Hình 2.1. Sơ đồ ca sử dụng của Hành khách</p>
+<figure>
+<img src="images/diagrams/usecase-restaurant.png" width="640">
+</figure>
+<p class="caption">Hình 2.2. Sơ đồ ca sử dụng của Quán</p>
+<figure>
+<img src="images/diagrams/usecase-deliveryperson.png" width="560">
+</figure>
+<p class="caption">Hình 2.3. Sơ đồ ca sử dụng của Nhân viên giao hàng</p>
+
+<table>
+<tr><th style="width:10%">Mã</th><th style="width:46%">Ca sử dụng</th><th style="width:18%">Tác nhân</th><th>Kết quả chính</th></tr>
+<tr><td>UC-01</td><td>Đăng nhập (Google hoặc email/mật khẩu)</td><td>Passenger, Quán, Shipper</td><td>Nhận JWT và hồ sơ người dùng</td></tr>
+<tr><td>UC-02</td><td>Chọn ga nhận món</td><td>Passenger</td><td>Lưu ga đã chọn vào SharedPreferences</td></tr>
+<tr><td>UC-03</td><td>Xem, tìm kiếm, lọc món theo danh mục</td><td>Passenger</td><td>Danh sách món đang bán</td></tr>
+<tr><td>UC-04</td><td>Quản lý giỏ hàng và thêm món</td><td>Passenger</td><td>Giỏ hàng được cập nhật</td></tr>
+<tr><td>UC-05</td><td>Thanh toán ví và tạo đơn</td><td>Passenger</td><td>Đơn Pending; ví bị trừ; giỏ trống</td></tr>
+<tr><td>UC-06</td><td>Nạp tiền ví bằng QR</td><td>Passenger</td><td>Số dư tăng, ghi giao dịch Credit</td></tr>
+<tr><td>UC-07</td><td>Xem đơn đã đặt và đặt lại đơn</td><td>Passenger</td><td>Danh sách đơn kèm trạng thái; món được thêm lại vào giỏ</td></tr>
+<tr><td>UC-08</td><td>Quản lý món ăn (thêm/sửa/xóa/ẩn)</td><td>Quán</td><td>Thực đơn của quán được cập nhật</td></tr>
+<tr><td>UC-09</td><td>Xác nhận đơn hàng</td><td>Quán</td><td>Đơn chuyển Approved</td></tr>
+<tr><td>UC-10</td><td>Phân công/phân công lại giao hàng</td><td>Quán</td><td>Đơn chuyển OutForDelivery</td></tr>
+<tr><td>UC-11</td><td>Quản lý tài khoản giao hàng</td><td>Quán</td><td>Tạo/sửa/khóa/đặt lại mật khẩu</td></tr>
+<tr><td>UC-12</td><td>Quản lý tàu và ga dừng</td><td>Quán</td><td>Dữ liệu ga và thời gian được cập nhật</td></tr>
+<tr><td>UC-13</td><td>Báo giao thành công</td><td>Shipper</td><td>Đơn chuyển Delivered</td></tr>
+<tr><td>UC-14</td><td>Báo giao thất bại</td><td>Shipper</td><td>Đơn DeliveryFailed hoặc Cancelled (lần 2)</td></tr>
+</table>
+
+<h3>2.2.1. Đặc tả các ca sử dụng tiêu biểu</h3>
+
+<p><b>UC-01. Đăng nhập hành khách bằng Google</b></p>
+<table>
+<tr><th style="width:22%">Tác nhân</th><td>Passenger, Google Identity</td></tr>
+<tr><th>Mục đích</th><td>Xác thực hành khách và cấp phiên làm việc (JWT)</td></tr>
+<tr><th>Tiền điều kiện</th><td>Ứng dụng đã cài; chưa có phiên đăng nhập hợp lệ</td></tr>
+<tr><th>Hậu điều kiện</th><td>Thành công: lưu JWT và hồ sơ, vào màn Thực đơn. Thất bại: vẫn ở màn đăng nhập</td></tr>
+</table>
+<p><b>Luồng chính</b></p>
+<ol>
+<li>Mở app, chọn loại tài khoản <b>Hành khách</b>.</li>
+<li>Bấm <b>Đăng nhập với Google</b> và chọn tài khoản Google.</li>
+<li>App gửi ID token tới <i>POST /auth/google</i>.</li>
+<li>Backend xác thực token, tìm Passenger theo GoogleSubject/Email.</li>
+<li>Nếu chưa có, tạo Passenger cùng Wallet (số dư 0) và Cart.</li>
+<li>Backend trả JWT và hồ sơ; app lưu phiên, điều hướng về tab Thực đơn.</li>
+</ol>
+<p><b>Luồng thay thế / ngoại lệ</b></p>
+<ul>
+<li>A1 – Hủy chọn tài khoản: quay lại màn đăng nhập, không tạo phiên.</li>
+<li>E1 – Token Google không hợp lệ: API trả 401, app báo lỗi.</li>
+<li>E2 – Mất kết nối: báo lỗi mạng và cho phép thử lại.</li>
+<li>E3 – JWT hết hạn (12 giờ): API trả 401, app xóa phiên và yêu cầu đăng nhập lại.</li>
+</ul>
+<p><b>Quy tắc và dữ liệu:</b> Email duy nhất; GoogleSubject duy nhất khi khác null; mỗi Passenger có duy nhất một Wallet và một Cart. Bảng: <i>Users, Passengers, Wallets, Carts</i>.</p>
+
+<p><b>UC-02. Đặt món và thanh toán bằng ví</b></p>
+<table>
+<tr><th style="width:22%">Tác nhân</th><td>Passenger</td></tr>
+<tr><th>Mục đích</th><td>Chọn ga, chọn món và thanh toán để tạo đơn</td></tr>
+<tr><th>Tiền điều kiện</th><td>Đã đăng nhập; có món đang bán; ga nhận món hỗ trợ giao</td></tr>
+<tr><th>Hậu điều kiện</th><td>Thành công: đơn Pending, ví bị trừ, giỏ trống. Thất bại: giỏ và ví giữ nguyên</td></tr>
+</table>
+<p><b>Luồng chính</b></p>
+<ol>
+<li>Tab Thực đơn: tìm kiếm hoặc lọc theo danh mục.</li>
+<li>Mở chi tiết món, chọn số lượng 1–99 và bấm <b>Thêm vào giỏ</b>.</li>
+<li>Tab Giỏ hàng: kiểm tra món, số lượng và tổng tiền.</li>
+<li>Bấm <b>Chọn ga</b>, chọn ga có giao món và xác nhận.</li>
+<li>Nút <b>Thanh toán</b> chỉ bật khi có món và đã chọn ga.</li>
+<li>Bấm Thanh toán, xác nhận hộp thoại (số món, tổng tiền, ga).</li>
+<li>App gọi <i>POST /cart/checkout {stationName}</i>.</li>
+<li>Backend mở transaction: kiểm tra giỏ, cùng một quán, số dư đủ.</li>
+<li>Trừ ví, ghi giao dịch Debit, tạo Order Pending và OrderItems, xóa giỏ.</li>
+<li>Trả kết quả; app hiện thành công, đơn vào “Đơn đã đặt” và tab Pending của quán.</li>
+</ol>
+<p><b>Luồng thay thế / ngoại lệ</b></p>
+<ul>
+<li>A1 – Số dư không đủ: 400, hiện nút <b>Nạp tiền</b> (UC-03) rồi thanh toán lại.</li>
+<li>A2 – Chưa chọn ga hoặc giỏ trống: nút Thanh toán bị vô hiệu hóa.</li>
+<li>E1 – Giỏ chứa món nhiều quán: 400 “Giỏ hàng chứa món từ nhiều quán…”.</li>
+<li>E2 – Món vừa ngừng bán: thao tác thêm/thanh toán báo lỗi.</li>
+<li>E3 – Mất kết nối: không tạo đơn, giỏ giữ nguyên.</li>
+</ul>
+<p><b>Quy tắc:</b> số lượng 1–99; giỏ không rỗng; mọi món cùng quán; số dư ≥ tổng tiền. Bảng: <i>Carts, CartItems, Wallets, Transactions, Orders, OrderItems</i>.</p>
+
+<p><b>UC-03. Nạp tiền ví bằng mã QR</b></p>
+<table>
+<tr><th style="width:22%">Tác nhân</th><td>Passenger</td></tr>
+<tr><th>Mục đích</th><td>Tăng số dư ví để thanh toán</td></tr>
+<tr><th>Tiền điều kiện</th><td>Đã đăng nhập</td></tr>
+<tr><th>Hậu điều kiện</th><td>Thành công: số dư tăng, có giao dịch Credit. Thất bại: số dư không đổi</td></tr>
+</table>
+<p><b>Luồng chính</b></p>
+<ol>
+<li>Tab Setting, bấm <b>Nạp tiền</b>.</li>
+<li>Chọn số tiền nhanh hoặc nhập tay trong khoảng 10.000–10.000.000.</li>
+<li>Bấm <b>Tạo mã QR</b>: API tạo challenge (hạn 5 phút) và trả payload.</li>
+<li>App vẽ mã QR kèm số tiền và mã giao dịch.</li>
+<li>Người dùng bấm <b>Tôi đã thanh toán</b> để xác nhận.</li>
+<li>Backend kiểm tra challenge còn hạn, chưa dùng; cộng ví và ghi giao dịch Credit.</li>
+<li>App hiển thị thành công, cập nhật số dư và lịch sử giao dịch.</li>
+</ol>
+<p><b>Luồng thay thế / ngoại lệ</b></p>
+<ul>
+<li>A1 – Hủy khối QR: reset challenge, quay lại bước tạo mã.</li>
+<li>E1 – Số tiền sai: validate inline, không gọi API.</li>
+<li>E2 – Challenge hết hạn hoặc đã dùng: 400 “Giao dịch QR không hợp lệ hoặc đã hết hạn.”</li>
+<li>E3 – Mất kết nối: báo lỗi, cho phép tạo lại QR.</li>
+</ul>
+<p><b>Quy tắc:</b> mỗi challenge dùng một lần; số tiền trong giới hạn cho phép. Bảng: <i>Wallets, Transactions</i> (challenge lưu in-memory).</p>
+
+<p><b>UC-04. Quán xác nhận và phân công giao hàng</b></p>
+<table>
+<tr><th style="width:22%">Tác nhân</th><td>Restaurant</td></tr>
+<tr><th>Mục đích</th><td>Duyệt đơn và giao việc cho nhân viên giao</td></tr>
+<tr><th>Tiền điều kiện</th><td>Đã đăng nhập quán; có đơn Pending (hoặc DeliveryFailed để phân công lại); có nhân viên giao đang hoạt động</td></tr>
+<tr><th>Hậu điều kiện</th><td>Đơn Approved sau xác nhận; OutForDelivery sau phân công; shipper thấy đơn</td></tr>
+</table>
+<p><b>Luồng chính</b></p>
+<ol>
+<li>Tab Đơn hàng, mục Pending: xem đơn mới (món, tổng tiền, ga nhận, khách).</li>
+<li>Bấm <b>Xác nhận</b>: đơn chuyển Đã xác nhận (Approved).</li>
+<li>Bấm <b>Phân công giao hàng</b>, chọn nhân viên trong danh sách.</li>
+<li>Hệ thống tạo Delivery, gán nhân viên và chuyển đơn sang Đang giao hàng.</li>
+<li>Thẻ đơn hiển thị trạng thái mới và tên shipper; shipper thấy đơn trong danh sách của mình.</li>
+</ol>
+<p><b>Luồng thay thế / ngoại lệ</b></p>
+<ul>
+<li>A1 – Phân công lại sau giao thất bại: dùng lại Delivery cũ, đổi shipper, giữ số lần thất bại.</li>
+<li>E1 – Chưa xác nhận đã phân công: 400 “Đơn hàng phải được xác nhận trước khi phân công giao hàng.”</li>
+<li>E2 – Đơn đã có Delivery nhưng chưa thất bại: 409.</li>
+<li>E3 – Không có shipper hoạt động: app báo “Chưa có nhân viên giao hàng đang hoạt động.”</li>
+<li>E4 – Xác nhận sai trạng thái: 400 “Đơn hàng không ở trạng thái chờ xác nhận.”</li>
+</ul>
+<p><b>Quy tắc:</b> chỉ đơn Approved mới phân công; mỗi Order có tối đa một Delivery (duy nhất theo OrderId). Bảng: <i>Orders, Deliveries, DeliveryPersons</i>.</p>
+
+<p><b>UC-05. Nhân viên giao báo kết quả giao hàng</b></p>
+<table>
+<tr><th style="width:22%">Tác nhân</th><td>DeliveryPerson</td></tr>
+<tr><th>Mục đích</th><td>Cập nhật kết quả giao để đồng bộ trạng thái cho cả ba vai trò</td></tr>
+<tr><th>Tiền điều kiện</th><td>Đã đăng nhập shipper; được phân công đơn OutForDelivery</td></tr>
+<tr><th>Hậu điều kiện</th><td>Delivered (thành công) hoặc DeliveryFailed/Cancelled (thất bại)</td></tr>
+</table>
+<p><b>Luồng chính (giao thành công)</b></p>
+<ol>
+<li>Mở Đơn giao của tôi, tab Chưa giao, nhóm Đang giao.</li>
+<li>Bấm <b>Giao hàng thành công</b>.</li>
+<li>API kiểm tra đúng shipper được phân công; ghi DeliveredAt và chuyển đơn sang Delivered.</li>
+<li>Thẻ chuyển sang tab Giao thành công; quán và khách thấy trạng thái mới.</li>
+</ol>
+<p><b>Luồng thay thế (giao thất bại)</b></p>
+<ul>
+<li>Bấm <b>Giao thất bại</b> lần 1: tăng FailedAttempts, đơn chuyển DeliveryFailed, quán được phân công lại.</li>
+<li>Bấm <b>Giao thất bại</b> lần 2: đơn tự động chuyển Cancelled, rời danh sách shipper; quán thấy “Đã hủy”.</li>
+</ul>
+<p><b>Ngoại lệ</b></p>
+<ul>
+<li>E1 – Không phải shipper được phân công: 400.</li>
+<li>E2 – Sai trạng thái cập nhật: 400 “Invalid delivery status transition.”</li>
+<li>E3 – Mất mạng: không cập nhật, người dùng thử lại.</li>
+<li>E4 – Đơn đã hủy hoặc đã giao: không còn thao tác.</li>
+</ul>
+<p><b>Quy tắc:</b> giao thất bại hai lần thì hủy; đơn Delivered/Cancelled bị xóa sau 10 ngày. Bảng: <i>Deliveries, Orders</i>.</p>
+
+<p><b>UC-06. Quản lý ga dừng (thêm/sửa, thời gian, giao món)</b></p>
+<table>
+<tr><th style="width:22%">Tác nhân</th><td>Restaurant</td></tr>
+<tr><th>Mục đích</th><td>Cấu hình ga tàu và khả năng nhận giao món</td></tr>
+<tr><th>Tiền điều kiện</th><td>Đã đăng nhập quán; đã có ít nhất một tàu</td></tr>
+<tr><th>Hậu điều kiện</th><td>Ga được tạo/cập nhật; danh sách hiển thị trạng thái giao món</td></tr>
+</table>
+<p><b>Luồng chính (thêm)</b></p>
+<ol>
+<li>Tab Tàu, chọn Ga dừng, bấm nút thêm.</li>
+<li>Chọn tàu, nhập tên ga và thứ tự dừng.</li>
+<li>Chọn ngày/giờ xuất phát và ngày/giờ dừng (chỉ chọn từ hôm nay).</li>
+<li>Bật hoặc tắt <b>Giao món tại ga này</b> (mặc định bật khi tạo).</li>
+<li>Bấm Lưu; hệ thống kiểm tra dữ liệu và tạo ga dừng mới.</li>
+<li>Danh sách hiển thị thẻ ga: số thứ tự, tên, tàu, chip giao món và thời gian.</li>
+</ol>
+<p><b>Luồng thay thế (sửa)</b></p>
+<ul>
+<li>Mở Sửa ga: dữ liệu được điền sẵn; sửa thông tin và lưu.</li>
+<li>Giữ nguyên ngày/giờ cũ đã qua: hợp lệ.</li>
+<li>Đổi sang thời gian quá khứ: báo lỗi inline, hộp thoại không đóng.</li>
+</ul>
+<p><b>Ngoại lệ</b></p>
+<ul>
+<li>E1 – Thiếu tên ga hoặc thiếu ngày/giờ: báo lỗi tương ứng.</li>
+<li>E2 – Trùng thứ tự dừng: 409.</li>
+<li>E3 – Chọn ngày quá khứ: bị vô hiệu hóa trên lịch.</li>
+<li>E4 – Tàu không tồn tại: 404.</li>
+</ul>
+<p><b>Quy tắc:</b> tạo mới phải ở tương lai; sửa chỉ chặn khi đổi sang quá khứ; trạng thái giao món được lưu chính xác. Bảng: <i>Trains, TrainStops</i>.</p>
+
+<h2>2.3. Yêu cầu chức năng</h2>
+<table>
+<tr><th style="width:10%">Mã</th><th style="width:34%">Yêu cầu</th><th>Mô tả</th></tr>
+<tr><td>FR-01</td><td>Đăng nhập Google</td><td>Hành khách đăng nhập bằng tài khoản Google; lần đầu hệ thống tự tạo Passenger, Wallet, Cart.</td></tr>
+<tr><td>FR-02</td><td>Đăng nhập nhân viên</td><td>Quán và shipper đăng nhập bằng email/mật khẩu.</td></tr>
+<tr><td>FR-03</td><td>Chọn ga nhận món</td><td>Chỉ các ga có <i>IsDeliveryAvailable = true</i> được chọn; lưu lại cho lần sau.</td></tr>
+<tr><td>FR-04</td><td>Thực đơn hành khách</td><td>Hiển thị món đang bán; tìm kiếm; lọc theo danh mục với nút thu gọn/mở rộng hàng chip.</td></tr>
+<tr><td>FR-05</td><td>Chi tiết món và giỏ hàng</td><td>Xem chi tiết; thêm món (chọn số lượng 1–99); tăng/giảm/xóa món trong giỏ.</td></tr>
+<tr><td>FR-06</td><td>Thanh toán</td><td>Kiểm tra giỏ có món, đã chọn ga, đủ số dư; trừ ví; tạo đơn Pending; xóa giỏ.</td></tr>
+<tr><td>FR-07</td><td>Đơn đã đặt</td><td>Xem danh sách đơn và trạng thái; “Đặt lại” thêm lại các món vào giỏ.</td></tr>
+<tr><td>FR-08</td><td>Nạp tiền ví</td><td>Chọn số tiền (preset hoặc nhập tay), tạo mã QR, xác nhận thanh toán; cộng tiền và ghi giao dịch.</td></tr>
+<tr><td>FR-09</td><td>Lịch sử giao dịch</td><td>Hiển thị Credit/Debit kèm mô tả và thời gian.</td></tr>
+<tr><td>FR-10</td><td>Quản lý món</td><td>Thêm/sửa/xóa vĩnh viễn, tải ảnh, chọn danh mục, bật/tắt bán, lọc theo danh mục.</td></tr>
+<tr><td>FR-11</td><td>Xem và xác nhận đơn</td><td>Tab Pending/Daily/All; xác nhận đơn Pending; hiển thị shipper và số lần giao thất bại.</td></tr>
+<tr><td>FR-12</td><td>Phân công giao hàng</td><td>Chọn nhân viên giao cho đơn Approved; phân công lại cho đơn DeliveryFailed.</td></tr>
+<tr><td>FR-13</td><td>Quản lý tài khoản giao hàng</td><td>Tạo, sửa, đặt lại mật khẩu, khóa/mở khóa tài khoản.</td></tr>
+<tr><td>FR-14</td><td>Giao hàng</td><td>Shipper xem đơn đang giao và đơn giao thất bại; báo thành công/thất bại.</td></tr>
+<tr><td>FR-15</td><td>Quản lý tàu</td><td>Thêm/sửa/xóa tàu; hiển thị số ga dừng.</td></tr>
+<tr><td>FR-16</td><td>Quản lý ga dừng</td><td>Thêm/sửa/xóa ga; nhập ngày/giờ xuất phát và dừng; bật/tắt giao món.</td></tr>
+<tr><td>FR-17</td><td>Tự dọn dẹp đơn</td><td>Đơn Delivered hoặc Cancelled (sau 2 lần giao thất bại) quá 10 ngày bị xóa.</td></tr>
+</table>
+
+<h2>2.4. Yêu cầu phi chức năng</h2>
+<table>
+<tr><th style="width:10%">Mã</th><th style="width:22%">Loại</th><th>Mô tả</th></tr>
+<tr><td>NFR-01</td><td>Bảo mật</td><td>JWT Bearer cho mọi API nghiệp vụ; phân quyền theo vai trò; mật khẩu băm BCrypt; khóa bí mật lưu ngoài mã nguồn (user-secrets).</td></tr>
+<tr><td>NFR-02</td><td>Nhất quán dữ liệu</td><td>Thao tác thanh toán/checkout chạy trong transaction; ràng buộc khóa ngoại và chỉ mục duy nhất.</td></tr>
+<tr><td>NFR-03</td><td>Khả dụng</td><td>Giao diện tiếng Việt, phản hồi lỗi rõ ràng; hỗ trợ kéo làm mới và trạng thái rỗng.</td></tr>
+<tr><td>NFR-04</td><td>Bảo trì</td><td>Kiến trúc phân lớp Domain – Application – Infrastructure – Api; Flutter tách feature/provider.</td></tr>
+<tr><td>NFR-05</td><td>Hiệu năng</td><td>Chỉ mục trên các cột tra cứu chính (Email, OrderNumber, OrderId); tải danh sách có phân trang ngầm theo nhu cầu sử dụng nhỏ.</td></tr>
+<tr><td>NFR-06</td><td>Nền tảng</td><td>Android (Flutter); API HTTP JSON; cơ sở dữ liệu SQL Server.</td></tr>
+</table>
+
+<h1>CHƯƠNG 3. PHÂN TÍCH HỆ THỐNG</h1>
+
+<h2>3.1. Mô hình miền</h2>
+<p>Hệ thống có 16 thực thể chính. Lớp người dùng dùng kế thừa (TPT): <i>User</i> là bảng cha, <i>Passenger</i>, <i>Restaurant</i>, <i>DeliveryPerson</i> là các bảng con chia sẻ khóa chính. Đơn hàng liên kết hành khách, quán, nhân viên giao, vé (tùy chọn) và các dòng món; mỗi đơn có tối đa một bản ghi giao hàng.</p>
+<figure>
+<img src="images/diagrams/class.png" width="720">
+</figure>
+<p class="caption">Hình 3.1. Sơ đồ lớp miền (rút gọn)</p>
+
+<h2>3.2. Mô hình dữ liệu</h2>
+<figure>
+<img src="images/diagrams/erd.png" width="760">
+</figure>
+<p class="caption">Hình 3.2. Sơ đồ quan hệ thực thể (ERD)</p>
+<table>
+<tr><th style="width:20%">Bảng</th><th style="width:40%">Mục đích</th><th>Quan hệ chính</th></tr>
+<tr><td>Users</td><td>Tài khoản và vai trò</td><td>1–0..1 tới Passengers/Restaurants/DeliveryPersons</td></tr>
+<tr><td>Passengers / Restaurants / DeliveryPersons</td><td>Thông tin riêng theo vai trò</td><td>FK tới Users.Id</td></tr>
+<tr><td>Categories / Foods</td><td>Danh mục và món ăn</td><td>Foods.CategoryId, Foods.RestaurantId</td></tr>
+<tr><td>Trains / TrainStops</td><td>Tàu và ga dừng (thời gian, giao món)</td><td>TrainStops.TrainId</td></tr>
+<tr><td>Tickets</td><td>Vé tàu (liên kết tùy chọn với đơn)</td><td>PassengerId, TrainId, From/ToStopId</td></tr>
+<tr><td>Carts / CartItems</td><td>Giỏ hàng của hành khách</td><td>1–n; CartItems.FoodId</td></tr>
+<tr><td>Wallets / Transactions</td><td>Ví và lịch sử Credit/Debit</td><td>WalletId; 1 ví / hành khách</td></tr>
+<tr><td>Orders / OrderItems</td><td>Đơn hàng và dòng món (snapshot tên/giá)</td><td>PassengerId, RestaurantId, TicketId?, DeliveryPersonId?</td></tr>
+<tr><td>Deliveries</td><td>Phân công giao và kết quả giao</td><td>OrderId (unique), DeliveryPersonId, FailedAttempts</td></tr>
+</table>
+
+<h2>3.3. Vòng đời trạng thái đơn hàng</h2>
+<figure>
+<img src="images/diagrams/order-state.png" width="620">
+</figure>
+<p class="caption">Hình 3.3. Máy trạng thái của đơn hàng</p>
+<table>
+<tr><th style="width:22%">Trạng thái hiện tại</th><th style="width:26%">Hành động</th><th style="width:16%">Vai trò</th><th>Trạng thái kế tiếp</th></tr>
+<tr><td>Pending (Chờ xác nhận)</td><td>Xác nhận đơn</td><td>Quán</td><td>Approved (Đã xác nhận)</td></tr>
+<tr><td>Approved</td><td>Phân công nhân viên giao</td><td>Quán</td><td>OutForDelivery (Đang giao hàng)</td></tr>
+<tr><td>OutForDelivery</td><td>Báo giao thành công</td><td>Shipper</td><td>Delivered (Giao hàng thành công)</td></tr>
+<tr><td>OutForDelivery</td><td>Báo giao thất bại (lần 1)</td><td>Shipper</td><td>DeliveryFailed (Giao thất bại)</td></tr>
+<tr><td>DeliveryFailed</td><td>Phân công lại</td><td>Quán</td><td>OutForDelivery</td></tr>
+<tr><td>DeliveryFailed</td><td>Báo thất bại lần 2</td><td>Shipper</td><td>Cancelled (Đã hủy, tự động)</td></tr>
+<tr><td>Delivered / Cancelled</td><td>Quá 10 ngày</td><td>Hệ thống</td><td>Xóa khỏi cơ sở dữ liệu</td></tr>
+</table>
+
+<h2>3.4. Biểu đồ tuần tự</h2>
+<figure>
+<img src="images/diagrams/sequence-checkout.png" width="720">
+</figure>
+<p class="caption">Hình 3.4. Tuần tự: chọn món, chọn ga và thanh toán</p>
+<figure>
+<img src="images/diagrams/sequence-delivery.png" width="720">
+</figure>
+<p class="caption">Hình 3.5. Tuần tự: xác nhận, phân công và giao hàng (thành công/thất bại)</p>
+<figure>
+<img src="images/diagrams/activity-topup.png" width="640">
+</figure>
+<p class="caption">Hình 3.6. Hoạt động nạp tiền ví bằng QR</p>
+
+<h2>3.5. Quy tắc nghiệp vụ</h2>
+<table>
+<tr><th style="width:10%">Mã</th><th>Quy tắc</th></tr>
+<tr><td>BR-01</td><td>Món phải có tên, giá dương (tối đa 99.999.999,99), thời gian chuẩn bị dương và danh mục hợp lệ.</td></tr>
+<tr><td>BR-02</td><td>Số lượng món trong giỏ từ 1 đến 99.</td></tr>
+<tr><td>BR-03</td><td>Số tiền nạp ví từ 10.000 đến 10.000.000 đồng.</td></tr>
+<tr><td>BR-04</td><td>Thanh toán yêu cầu giỏ không rỗng, đã chọn ga và số dư ví đủ; mọi món trong giỏ phải thuộc cùng một quán.</td></tr>
+<tr><td>BR-05</td><td>Chỉ đơn Approved mới được phân công; đơn DeliveryFailed được phép phân công lại.</td></tr>
+<tr><td>BR-06</td><td>Mỗi đơn chỉ có một bản ghi giao hàng (ràng buộc duy nhất trên OrderId).</td></tr>
+<tr><td>BR-07</td><td>Giao thất bại lần thứ hai khiến đơn tự động chuyển Cancelled.</td></tr>
+<tr><td>BR-08</td><td>Đơn Delivered hoặc Cancelled bị xóa sau 10 ngày; tiến trình dọn dẹp chạy khi khởi động và mỗi 12 giờ.</td></tr>
+<tr><td>BR-09</td><td>Khi tạo ga dừng, ngày/giờ phải ở tương lai; khi sửa chỉ chặn nếu thay đổi sang thời gian quá khứ.</td></tr>
+<tr><td>BR-10</td><td>Không được xóa món đã xuất hiện trong OrderItems; khi xóa món, các dòng giỏ liên quan bị xóa theo.</td></tr>
+</table>
+
+<h1>CHƯƠNG 4. THIẾT KẾ HỆ THỐNG</h1>
+
+<h2>4.1. Kiến trúc tổng thể</h2>
+<figure>
+<img src="images/diagrams/architecture.png" width="760">
+</figure>
+<p class="caption">Hình 4.1. Kiến trúc hệ thống</p>
+<p>Backend chia bốn lớp: <b>Domain</b> (thực thể, enum), <b>Application</b> (DTO, interface, quy tắc nghiệp vụ), <b>Infrastructure</b> (EF Core, dịch vụ hiện thực), <b>Api</b> (controller, middleware, DI). Chiều phụ thuộc hướng vào trong: Api → Application → Domain; Infrastructure hiện thực các interface của Application. Ứng dụng Flutter giao tiếp qua REST JSON với JWT, có các provider quản lý trạng thái theo từng vai trò.</p>
+
+<h2>4.2. Thiết kế cơ sở dữ liệu</h2>
+<p>Cơ sở dữ liệu được tạo và cập nhật bằng EF Core Migrations. Các tiến hóa chính gồm: chuyển thời gian ga dừng từ <i>TimeSpan</i> sang <i>DateTime</i>; cho phép <i>Orders.TicketId</i> nullable; thêm <i>Deliveries.FailedAttempts</i>. Khóa ngoại quan trọng dùng hành vi <i>NoAction</i> để tránh xóa dây chuyền ngoài ý muốn, riêng OrderItems và Deliveries xóa theo đơn.</p>
+<table>
+<tr><th style="width:35%">Migration</th><th>Nội dung</th></tr>
+<tr><td>AddTrainStopDateTime</td><td>Đổi ArrivalTime/DepartureTime sang datetime2; cập nhật dữ liệu seed.</td></tr>
+<tr><td>AddPlacedOrders</td><td>Bảng trung gian cho đơn đặt món (đã được thay thế ở bước sau).</td></tr>
+<tr><td>CheckoutCreatesOrders</td><td>Cho phép TicketId null; bỏ bảng PlacedOrders/PlacedOrderItems.</td></tr>
+<tr><td>AddDeliveryFailedAttempts</td><td>Thêm cột FailedAttempts để đếm số lần giao thất bại.</td></tr>
+</table>
+
+<h2>4.3. Thiết kế API</h2>
+<table>
+<tr><th style="width:12%">Nhóm</th><th style="width:46%">Endpoint</th><th style="width:14%">Quyền</th><th>Chức năng</th></tr>
+<tr><td>Auth</td><td>POST /auth/google, POST /auth/login, GET /auth/profile, POST /auth/change-password</td><td>Công khai / đã đăng nhập</td><td>Đăng nhập, hồ sơ, đổi mật khẩu</td></tr>
+<tr><td>Trains</td><td>GET/POST /trains; GET/PUT/DELETE /trains/{id}; GET/POST /trains/{id}/stops; PUT/DELETE /trains/{id}/stops/{stopId}; GET /availability…</td><td>Hỗn hợp</td><td>Quản lý tàu, ga dừng, tra cứu ga giao món</td></tr>
+<tr><td>Catalog</td><td>GET /categories; GET /foods; GET /foods/{id}</td><td>Công khai</td><td>Danh mục và món đang bán</td></tr>
+<tr><td>Quán – món</td><td>GET/POST /restaurant/foods; POST /restaurant/foods/upload-image; PUT/DELETE /restaurant/foods/{id}; POST …/activate|deactivate</td><td>Restaurant</td><td>CRUD món, ảnh, bật/tắt bán, xóa vĩnh viễn</td></tr>
+<tr><td>Giỏ hàng</td><td>GET /cart; POST /cart/items; PUT/DELETE /cart/items/{id}; DELETE /cart/items; POST /cart/checkout; GET /cart/placed-orders</td><td>Passenger</td><td>Giỏ hàng, thanh toán, đơn đã đặt</td></tr>
+<tr><td>Ví</td><td>GET /wallet; GET /wallet/transactions; POST /wallet/topup/qr/start; POST /wallet/topup/qr/{id}/confirm</td><td>Passenger</td><td>Số dư, lịch sử, nạp tiền QR</td></tr>
+<tr><td>Đơn quán</td><td>GET /restaurant/orders; POST /restaurant/orders/{id}/confirm</td><td>Restaurant</td><td>Danh sách đơn, xác nhận đơn</td></tr>
+<tr><td>Giao hàng</td><td>POST /deliveries/assign; GET /deliveries/by-order/{orderId}; GET /deliveries/my; PATCH /deliveries/{id}/status</td><td>Restaurant / DeliveryPerson</td><td>Phân công, tra cứu, cập nhật kết quả giao</td></tr>
+<tr><td>Tài khoản giao</td><td>GET/POST /restaurant/delivery-persons; PUT /{id}; POST /{id}/reset-password|deactivate|activate</td><td>Restaurant</td><td>Quản lý nhân viên giao</td></tr>
+</table>
+
+<h2>4.4. Thiết kế giao diện</h2>
+<p>Ứng dụng Flutter chia ba “shell” theo vai trò. Hành khách có thanh tab dưới gồm <b>Thực đơn – Giỏ hàng – Setting</b>; quán có <b>Món ăn – Đơn hàng – Giao hàng – Tàu</b>; nhân viên giao có màn hình đơn giao với hai tab <b>Chưa giao</b> và <b>Giao thành công</b>. Các màn hình chính được trình bày dưới đây.</p>
+<figure><img src="images/screens/passenger_menu.png" width="300"></figure>
+<p class="caption">Hình 4.2. Thực đơn hành khách — hàng chip danh mục thu gọn, có nút mở rộng</p>
+<figure><img src="images/screens/passenger_cart.png" width="300"></figure>
+<p class="caption">Hình 4.3. Giỏ hàng kèm ga nhận món, tổng tiền, nút thanh toán và “Đơn đã đặt”</p>
+<figure><img src="images/screens/wallet_topup.png" width="300"></figure>
+<p class="caption">Hình 4.4. Nạp tiền ví bằng mã QR</p>
+<figure><img src="images/screens/restaurant_foods.png" width="300"></figure>
+<p class="caption">Hình 4.5. Quản lý món ăn — lọc theo danh mục (thu gọn/mở rộng)</p>
+<figure><img src="images/screens/restaurant_orders.png" width="300"></figure>
+<p class="caption">Hình 4.6. Đơn hàng của quán — trạng thái, ga nhận và tên shipper</p>
+<figure><img src="images/screens/shipper_deliveries.png" width="300"></figure>
+<p class="caption">Hình 4.7. Nhân viên giao — tab Chưa giao với hai nhóm và hai thao tác</p>
+<figure><img src="images/screens/admin_stops.png" width="300"></figure>
+<p class="caption">Hình 4.8. Quản lý ga dừng — thẻ ga, thời gian và trạng thái giao món</p>
+<figure><img src="images/screens/admin_stop_dialog.png" width="300"></figure>
+<p class="caption">Hình 4.9. Hộp thoại thêm/sửa ga dừng — ngày/giờ và công tắc giao món</p>
+
+<h2>4.5. Bảo mật và xử lý lỗi</h2>
+<p>API dùng JWT Bearer; token chứa định danh người dùng và vai trò, hết hạn sau 12 giờ. Mật khẩu băm bằng BCrypt; khóa ký và mật khẩu seed lưu trong user-secrets, không nằm trong mã nguồn. Controller giới hạn vai trò bằng <i>[Authorize(Roles = …)]</i>. Dữ liệu vào được kiểm tra ở tầng Application/Dịch vụ; lỗi nghiệp vụ trả về 400, xung đột 409, không tìm thấy 404, chưa xác thực 401 và đủ quyền 403. Middleware xử lý ngoại lệ thống nhất định dạng phản hồi JSON.</p>
+
+<h1>CHƯƠNG 5. CÀI ĐẶT VÀ KIỂM THỬ</h1>
+
+<h2>5.1. Môi trường và cấu hình</h2>
+<p>Backend yêu cầu .NET SDK 10 và SQL Server Express (instance <i>.\SQLEXPRESS</i>); cấu hình qua <i>appsettings.json</i> và user-secrets cho khóa JWT, mật khẩu seed và Google Web Client ID. Cơ sở dữ liệu được tạo bằng <i>dotnet ef database update</i>; seeder tạo tài khoản quán, nhân viên giao, danh mục, món và tàu mẫu. Ứng dụng Flutter chạy trên Android; emulator truy cập API qua địa chỉ <i>http://10.0.2.2:5000/api/v1</i>.</p>
+
+<h2>5.2. Cấu trúc mã nguồn</h2>
+<pre>
+src/
+  Railbite.Domain/          Entities, Enums
+  Railbite.Application/     DTOs, interfaces, quy tắc nghiệp vụ
+  Railbite.Infrastructure/  EF Core, Migrations, services
+  Railbite.Api/             Controllers, Services, Program.cs
+app/lib/
+  core/                     router, network, theme, widgets, utils
+  features/auth, home, food, cart, wallet, settings
+  features/restaurant       shell, foods, orders, delivery accounts
+  features/admin            trains & stops
+  features/delivery         shipper and assignment screens
+</pre>
+
+<h2>5.3. Một số điểm kỹ thuật nổi bật</h2>
+<ul>
+<li><b>Transaction khi thanh toán:</b> kiểm tra số dư, trừ ví, ghi giao dịch, tạo đơn và xóa giỏ trong một transaction Serializable để tránh sai lệch dữ liệu.</li>
+<li><b>Snapshot món trong đơn:</b> OrderItems lưu tên và đơn giá tại thời điểm đặt, không phụ thuộc thay đổi giá sau này.</li>
+<li><b>Dọn dẹp tự động:</b> BackgroundService chạy khi khởi động và mỗi 12 giờ, xóa đơn Delivered/Cancelled quá 10 ngày (cascade OrderItems, Deliveries).</li>
+<li><b>Ví QR:</b> backend sinh challenge có hạn 5 phút, trả payload để ứng dụng vẽ QR bằng <i>qr_flutter</i>; xác nhận một lần duy nhất.</li>
+<li><b>Quản lý trạng thái Flutter:</b> provider theo tính năng; go_router StatefulShellRoute giữ trạng thái từng tab; ga nhận món lưu bằng SharedPreferences.</li>
+<li><b>Đồng bộ JSON:</b> enum được serialize dạng chuỗi (<i>JsonStringEnumConverter</i>) để client hiển thị và gửi trạng thái dễ dàng.</li>
+</ul>
+
+<h2>5.4. Kiểm thử</h2>
+<table>
+<tr><th style="width:30%">Loại</th><th style="width:30%">Nội dung</th><th>Kết quả</th></tr>
+<tr><td>Unit / widget test (Flutter)</td><td>3 test mô hình tàu/ga (bao gồm định dạng thời gian ISO), 3 test màn hình đăng nhập</td><td>6/6 đạt</td></tr>
+<tr><td>Kiểm thử API (thủ công)</td><td>Checkout thiếu tiền, giỏ trống, giỏ nhiều quán; phân công sai trạng thái; xác nhận sai trạng thái; nạp tiền sai số tiền; ga dừng quá khứ</td><td>Trả đúng mã lỗi 400/409 và thông điệp</td></tr>
+<tr><td>Kiểm thử E2E trên emulator</td><td>Hành khách đặt món → quán xác nhận → phân công → shipper giao thành công/thất bại 2 lần → hủy; nạp ví QR; đặt lại đơn; trạng thái đồng bộ ba vai trò</td><td>Đạt theo kịch bản</td></tr>
+<tr><td>Kiểm thử dọn dẹp</td><td>Đơn Delivered/Cancelled có UpdatedAt cũ hơn 10 ngày</td><td>Bị xóa khi khởi động lại API</td></tr>
+</table>
+
+<h2>5.5. Hạn chế</h2>
+<ul>
+<li>Thanh toán QR mang tính mô phỏng: ứng dụng hiển thị mã và người dùng bấm xác nhận, chưa tích hợp cổng thanh toán thật.</li>
+<li>OTP đã được loại bỏ; chỉ còn phương thức QR.</li>
+<li>Chưa có API kiểm thử tự động cho backend; kiểm thử chủ yếu thủ công và E2E.</li>
+<li>Giỏ hàng chỉ hỗ trợ món từ một quán trong một lần đặt; chưa có gợi ý/đánh giá món.</li>
+<li>Trạng thái đơn do quán/shipper cập nhật thủ công, không có GPS theo dõi thời gian thực.</li>
+</ul>
+
+<h1>CHƯƠNG 6. KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN</h1>
+<p>Đồ án đã xây dựng được một hệ thống đặt món trên tàu hoàn chỉnh ở mức MVP: ba vai trò với giao diện riêng, luồng thanh toán bằng ví, quản lý món và đơn hàng, quy trình giao hàng có xử lý thất bại và tự động dọn dẹp dữ liệu. Hệ thống đáp ứng các yêu cầu chức năng chính, bảo đảm phân quyền và tính nhất quán khi thanh toán, đồng thời có bộ kiểm thử giao diện cơ bản và kịch bản E2E cho cả ba vai trò.</p>
+<p>Hướng phát triển tiếp theo: tích hợp cổng thanh toán thật (QR ngân hàng/VietQR); thêm OTP hoặc xác thực hai lớp cho nạp tiền; hỗ trợ nhiều quán trong một đơn (tách đơn theo quán); bổ sung thông báo đẩy và theo dõi shipper theo thời gian thực; hoàn thiện bộ kiểm thử tự động cho backend và CI/CD; bổ sung thống kê doanh thu cho quán.</p>
+
+<h1>PHỤ LỤC</h1>
+<h2>A. Hướng dẫn chạy nhanh</h2>
+<ol>
+<li>Cấu hình user-secrets: <i>Jwt:Key</i>, <i>Seed:Password</i>, <i>Google:WebClientId</i>.</li>
+<li>Chạy <i>dotnet ef database update --project src/Railbite.Infrastructure --startup-project src/Railbite.Api</i>.</li>
+<li>Chạy API: <i>dotnet run --project src/Railbite.Api</i> (kiểm tra <i>/health</i>).</li>
+<li>Chạy ứng dụng: <i>flutter run --dart-define=GOOGLE_WEB_CLIENT_ID=&lt;client-id&gt;</i> trong thư mục <i>app</i>.</li>
+</ol>
+<h2>B. Tài khoản seed</h2>
+<table>
+<tr><th>Vai trò</th><th>Email</th><th>Ghi chú</th></tr>
+<tr><td>Restaurant</td><td>restaurant@railbite.local</td><td>Mật khẩu do seeder tạo từ Seed:Password</td></tr>
+<tr><td>DeliveryPerson</td><td>delivery@railbite.local</td><td>Mật khẩu do seeder tạo từ Seed:Password</td></tr>
+<tr><td>Passenger</td><td>—</td><td>Đăng nhập bằng Google; hệ thống tự tạo ví và giỏ</td></tr>
+</table>
+
+</body>
+</html>

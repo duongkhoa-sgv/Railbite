@@ -1,0 +1,34 @@
+@startuml RailbiteCheckoutSequence
+title Railbite — Sequence: Chọn món, chọn ga và thanh toán
+
+actor Passenger
+participant "Flutter App" as App
+participant "API Cart/Checkout" as CartApi
+participant "Wallet Service" as Wallet
+database "SQL Server" as Db
+participant "Restaurant App" as Rest
+
+Passenger -> App : Thêm món vào giỏ
+App -> CartApi : POST /cart/items {foodId, quantity}
+CartApi -> Db : Lưu CartItem
+CartApi --> App : CartDto
+
+Passenger -> App : Chọn ga nhận món
+App -> App : Lưu station (SharedPreferences)
+
+Passenger -> App : Bấm Thanh toán
+App -> CartApi : POST /cart/checkout {stationName}
+CartApi -> Db : Đọc Cart + Wallet (transaction serializable)
+alt Số dư < tổng tiền
+  CartApi --> App : 400 "Số dư ví không đủ"
+  App --> Passenger : Dialog lỗi + nút Nạp tiền
+else Đủ tiền và giỏ chỉ 1 quán
+  CartApi -> Db : Trừ Wallet + Transaction Debit
+  CartApi -> Db : Tạo Order (Pending) + OrderItems
+  CartApi -> Db : Xóa CartItems
+  CartApi --> App : PlacedOrderDto
+  App --> Passenger : "Thanh toán thành công"
+  Rest -> CartApi : GET /restaurant/orders
+  CartApi --> Rest : Đơn mới trạng thái Pending
+end
+@enduml

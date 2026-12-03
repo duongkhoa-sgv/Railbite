@@ -1,0 +1,41 @@
+@startuml RailbiteDeliverySequence
+title Railbite — Sequence: Xác nhận, phân công và giao hàng
+
+actor Restaurant
+actor "Delivery Person" as Shipper
+participant "Restaurant App" as RestApp
+participant "Shipper App" as ShipApp
+participant "API Orders/Deliveries" as Api
+database "SQL Server" as Db
+
+Restaurant -> RestApp : Xác nhận đơn (Pending)
+RestApp -> Api : POST /restaurant/orders/{id}/confirm
+Api -> Db : Order.Status = Approved
+
+Restaurant -> RestApp : Phân công giao hàng
+RestApp -> Api : POST /deliveries/assign {orderId, shipperId}
+Api -> Db : Tạo Delivery, Order.Status = OutForDelivery
+
+Shipper -> ShipApp : Mở tab "Chưa giao"
+ShipApp -> Api : GET /deliveries/my
+Api --> ShipApp : Danh sách (Đang giao / Giao thất bại)
+
+alt Giao thành công
+  Shipper -> ShipApp : Bấm "Giao hàng thành công"
+  ShipApp -> Api : PATCH /deliveries/{id}/status {status: Delivered}
+  Api -> Db : Delivery.DeliveredAt = now; Order.Status = Delivered
+  RestApp -> Api : GET /restaurant/orders (refresh)
+  Api --> RestApp : Đơn "Giao hàng thành công" + tên shipper
+else Giao thất bại lần 1
+  Shipper -> ShipApp : Bấm "Giao thất bại"
+  ShipApp -> Api : PATCH /deliveries/{id}/status {status: DeliveryFailed}
+  Api -> Db : FailedAttempts = 1; Order.Status = DeliveryFailed
+  Restaurant -> RestApp : Bấm "Phân công lại"
+  RestApp -> Api : POST /deliveries/assign
+  Api -> Db : Reuse Delivery; Order.Status = OutForDelivery
+else Giao thất bại lần 2
+  Shipper -> ShipApp : Bấm "Giao thất bại"
+  ShipApp -> Api : PATCH /deliveries/{id}/status {status: DeliveryFailed}
+  Api -> Db : FailedAttempts = 2; Order.Status = Cancelled
+end
+@enduml

@@ -1,0 +1,180 @@
+@startuml RailbiteERD
+title Railbite — Entity Relationship Diagram (physical, condensed)
+hide circle
+skinparam linetype ortho
+
+entity "Users" as users {
+  * Id : uniqueidentifier <<PK>>
+  --
+  Name : nvarchar(150)
+  Email : nvarchar(200) <<UK>>
+  Phone : nvarchar(30)
+  PasswordHash : nvarchar(MAX)
+  GoogleSubject : nvarchar(255) <<UK, null>>
+  Role : nvarchar(30)
+  IsActive : bit
+  CreatedAt : datetime2
+}
+
+entity "Passengers" as passengers {
+  * Id : uniqueidentifier <<PK, FK Users>>
+  --
+  Address : nvarchar(300)
+}
+
+entity "Restaurants" as restaurants {
+  * Id : uniqueidentifier <<PK, FK Users>>
+  --
+  RestaurantName : nvarchar(200)
+  Address : nvarchar(300)
+}
+
+entity "DeliveryPersons" as deliveryPersons {
+  * Id : uniqueidentifier <<PK, FK Users>>
+  --
+  VehicleNumber : nvarchar(50)
+  IsAvailable : bit
+}
+
+entity "Categories" as categories {
+  * Id : uniqueidentifier <<PK>>
+  --
+  Name : nvarchar(100)
+  Description : nvarchar(500)
+  IsActive : bit
+}
+
+entity "Foods" as foods {
+  * Id : uniqueidentifier <<PK>>
+  --
+  CategoryId : uniqueidentifier <<FK>>
+  RestaurantId : uniqueidentifier <<FK,null>>
+  Name : nvarchar(150)
+  Price : decimal(18,2)
+  ImageUrl : nvarchar(500)
+  PreparationTimeMinutes : int
+  IsAvailable : bit
+}
+
+entity "Trains" as trains {
+  * Id : uniqueidentifier <<PK>>
+  --
+  TrainNumber : nvarchar(20)
+  TrainName : nvarchar(150)
+}
+
+entity "TrainStops" as trainStops {
+  * Id : uniqueidentifier <<PK>>
+  --
+  TrainId : uniqueidentifier <<FK>>
+  StationName : nvarchar(150)
+  StopOrder : int
+  ArrivalTime : datetime2
+  DepartureTime : datetime2
+  IsDeliveryAvailable : bit
+}
+
+entity "Tickets" as tickets {
+  * Id : uniqueidentifier <<PK>>
+  --
+  PassengerId : uniqueidentifier <<FK>>
+  TrainId : uniqueidentifier <<FK>>
+  FromStopId : uniqueidentifier <<FK>>
+  ToStopId : uniqueidentifier <<FK>>
+  PnrNumber : nvarchar(30)
+  TravelDate : date
+}
+
+entity "Carts" as carts {
+  * Id : uniqueidentifier <<PK>>
+  --
+  PassengerId : uniqueidentifier <<FK,UK>>
+}
+
+entity "CartItems" as cartItems {
+  * Id : uniqueidentifier <<PK>>
+  --
+  CartId : uniqueidentifier <<FK>>
+  FoodId : uniqueidentifier <<FK>>
+  Quantity : int
+  UnitPrice : decimal(10,2)
+}
+
+entity "Wallets" as wallets {
+  * Id : uniqueidentifier <<PK>>
+  --
+  PassengerId : uniqueidentifier <<FK,UK>>
+  Balance : decimal(18,2)
+}
+
+entity "Transactions" as transactions {
+  * Id : uniqueidentifier <<PK>>
+  --
+  WalletId : uniqueidentifier <<FK>>
+  Amount : decimal(18,2)
+  Type : nvarchar(20)
+  Description : nvarchar(300)
+  CreatedAt : datetime2
+}
+
+entity "Orders" as orders {
+  * Id : uniqueidentifier <<PK>>
+  --
+  OrderNumber : nvarchar(30) <<UK>>
+  PassengerId : uniqueidentifier <<FK>>
+  TicketId : uniqueidentifier <<FK,null>>
+  RestaurantId : uniqueidentifier <<FK,null>>
+  DeliveryPersonId : uniqueidentifier <<FK,null>>
+  Status : nvarchar(30)
+  TotalAmount : decimal(18,2)
+  DeliveryAddress : nvarchar(300)
+  Notes : nvarchar(500)
+  CreatedAt : datetime2
+  UpdatedAt : datetime2
+}
+
+entity "OrderItems" as orderItems {
+  * Id : uniqueidentifier <<PK>>
+  --
+  OrderId : uniqueidentifier <<FK>>
+  FoodId : uniqueidentifier <<FK>>
+  FoodName : nvarchar(150)
+  UnitPrice : decimal(10,2)
+  Quantity : int
+}
+
+entity "Deliveries" as deliveries {
+  * Id : uniqueidentifier <<PK>>
+  --
+  OrderId : uniqueidentifier <<FK,UK>>
+  DeliveryPersonId : uniqueidentifier <<FK>>
+  AssignedAt : datetime2
+  PickedUpAt : datetime2
+  DeliveredAt : datetime2
+  FailedAttempts : int
+}
+
+users ||--o| passengers
+users ||--o| restaurants
+users ||--o| deliveryPersons
+passengers ||--o| carts
+passengers ||--o| wallets
+passengers ||--o{ tickets
+passengers ||--o{ orders
+categories ||--o{ foods
+restaurants ||--o{ foods
+trains ||--o{ trainStops
+tickets }o--|| trains
+tickets }o--|| trainStops : FromStop
+tickets }o--|| trainStops : ToStop
+carts ||--o{ cartItems
+cartItems }o--|| foods
+wallets ||--o{ transactions
+orders ||--o{ orderItems
+orderItems }o--|| foods
+orders }o--o| tickets
+orders }o--o| restaurants
+orders }o--o| deliveryPersons
+orders ||--o| deliveries
+deliveries }o--|| deliveryPersons
+@enduml

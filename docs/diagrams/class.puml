@@ -2,168 +2,222 @@
 title Railbite — Domain Class Diagram
 
 skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam nodesep 50
+skinparam ranksep 70
+skinparam linetype ortho
+hide circle
 
-enum UserRole {
-  Passenger
-  Restaurant
-  DeliveryPerson
+package "Enums" {
+  enum UserRole {
+    Passenger
+    Restaurant
+    DeliveryPerson
+  }
+
+  enum OrderStatus {
+    Pending
+    Approved
+    Preparing
+    OutForDelivery
+    Delivered
+    Rejected
+    Cancelled
+    DeliveryFailed
+  }
+
+  enum TransactionType {
+    Credit
+    Debit
+  }
 }
 
-enum OrderStatus {
-  Pending
-  Approved
-  Rejected
-  Preparing
-  OutForDelivery
-  Delivered
-  Cancelled
+package "Identity" {
+  abstract class User {
+    +Guid Id
+    +string Name
+    +string Email
+    +string Phone
+    +string? PasswordHash
+    +string? GoogleSubject
+    +UserRole Role
+    +bool IsActive
+    +DateTime CreatedAt
+  }
+
+  class Passenger {
+    +string? Address
+  }
+
+  class Restaurant {
+    +string RestaurantName
+    +string? Address
+  }
+
+  class DeliveryPerson {
+    +string? VehicleNumber
+    +bool IsAvailable
+  }
 }
 
-enum TransactionType {
-  Credit
-  Debit
+package "Catalog" {
+  class Category {
+    +Guid Id
+    +string Name
+    +string? Description
+    +bool IsActive
+  }
+
+  class Food {
+    +Guid Id
+    +Guid CategoryId
+    +Guid? RestaurantId
+    +string Name
+    +string? Description
+    +decimal Price
+    +string? ImageUrl
+    +int PreparationTimeMinutes
+    +bool IsAvailable
+  }
 }
 
-abstract class User {
-  +Guid Id
-  +string Name
-  +string Email
-  +string Phone
-  +string? PasswordHash
-  +string? GoogleSubject
-  +UserRole Role
-  +bool IsActive
-  +DateTime CreatedAt
+package "Cart & Wallet" {
+  class Cart {
+    +Guid Id
+    +Guid PassengerId
+    +DateTime CreatedAt
+  }
+
+  class CartItem {
+    +Guid Id
+    +Guid CartId
+    +Guid FoodId
+    +int Quantity
+    +decimal UnitPrice
+  }
+
+  class Wallet {
+    +Guid Id
+    +Guid PassengerId
+    +decimal Balance
+  }
+
+  class Transaction {
+    +Guid Id
+    +Guid WalletId
+    +decimal Amount
+    +TransactionType Type
+    +string? Description
+    +DateTime CreatedAt
+  }
 }
 
-class Passenger {
-  +string? Address
+package "Ordering" {
+  class Order {
+    +Guid Id
+    +string OrderNumber
+    +Guid PassengerId
+    +Guid? TicketId
+    +Guid? RestaurantId
+    +Guid? DeliveryPersonId
+    +OrderStatus Status
+    +decimal TotalAmount
+    +string? DeliveryAddress
+    +string? Notes
+    +DateTime CreatedAt
+    +DateTime UpdatedAt
+  }
+
+  class OrderItem {
+    +Guid Id
+    +Guid OrderId
+    +Guid FoodId
+    +string FoodName
+    +decimal UnitPrice
+    +int Quantity
+  }
+
+  class Delivery {
+    +Guid Id
+    +Guid OrderId
+    +Guid DeliveryPersonId
+    +DateTime AssignedAt
+    +DateTime? PickedUpAt
+    +DateTime? DeliveredAt
+    +int FailedAttempts
+  }
 }
 
-class Restaurant {
-  +string RestaurantName
-  +string? Address
-}
+package "Train" {
+  class Train {
+    +Guid Id
+    +string TrainNumber
+    +string TrainName
+  }
 
-class DeliveryPerson {
-  +string? VehicleNumber
-  +bool IsAvailable
+  class TrainStop {
+    +Guid Id
+    +Guid TrainId
+    +string StationName
+    +int StopOrder
+    +DateTime? ArrivalTime
+    +DateTime? DepartureTime
+    +bool IsDeliveryAvailable
+  }
+
+  class Ticket {
+    +Guid Id
+    +Guid PassengerId
+    +string PnrNumber
+    +Guid TrainId
+    +Guid FromStopId
+    +Guid ToStopId
+    +string? Coach
+    +string? SeatNumber
+    +DateOnly TravelDate
+    +bool IsConfirmed
+    +DateTime CreatedAt
+  }
 }
 
 User <|-- Passenger
 User <|-- Restaurant
 User <|-- DeliveryPerson
 
-class Category {
-  +Guid Id
-  +string Name
-  +string? Description
-  +bool IsActive
-}
+Passenger "1" -- "1" Wallet
+Passenger "1" -- "1" Cart
+Passenger "1" -- "0..*" Ticket
+Passenger "1" -- "0..*" Order
 
-class Food {
-  +Guid Id
-  +string Name
-  +string? Description
-  +decimal Price
-  +string? ImageUrl
-  +int PreparationTimeMinutes
-  +bool IsAvailable
-}
+Wallet "1" -- "0..*" Transaction
+Cart "1" -- "0..*" CartItem
+CartItem "0..*" -- "1" Food
 
-class Train {
-  +Guid Id
-  +string TrainNumber
-  +string TrainName
-}
+Category "1" -- "0..*" Food
+Restaurant "1" -- "0..*" Food
 
-class TrainStop {
-  +Guid Id
-  +string StationName
-  +int StopOrder
-  +TimeSpan? ArrivalTime
-  +TimeSpan? DepartureTime
-  +bool IsDeliveryAvailable
-}
+Train "1" -- "0..*" TrainStop
+Train "1" -- "0..*" Ticket
+Ticket "0..*" -- "1" TrainStop
+Ticket "0..*" -- "1" TrainStop
+note bottom of Ticket
+  FromStopId và ToStopId là khóa ngoại
+  tham chiếu TrainStop.
+end note
 
-class Cart {
-  +Guid Id
-  +DateTime CreatedAt
-}
+Order "0..*" -- "0..1" Ticket
+Order "1" -- "0..*" OrderItem
+OrderItem "0..*" -- "1" Food
+Order "0..*" -- "0..1" Restaurant
+Order "0..*" -- "0..1" DeliveryPerson
+Order "1" -- "0..1" Delivery
+Delivery "0..*" -- "1" DeliveryPerson
 
-class CartItem {
-  +Guid Id
-  +int Quantity
-  +decimal UnitPrice
-}
+User ..> UserRole
+Order ..> OrderStatus
+Transaction ..> TransactionType
 
-class Wallet {
-  +Guid Id
-  +decimal Balance
-}
-
-class Transaction {
-  +Guid Id
-  +decimal Amount
-  +TransactionType Type
-  +string? Description
-  +DateTime CreatedAt
-}
-
-class Ticket {
-  +Guid Id
-  +string PnrNumber
-  +string? Coach
-  +string? SeatNumber
-  +DateOnly TravelDate
-  +bool IsConfirmed
-  +DateTime CreatedAt
-}
-
-class Order {
-  +Guid Id
-  +string OrderNumber
-  +OrderStatus Status
-  +decimal TotalAmount
-  +string? DeliveryAddress
-  +string? Notes
-  +DateTime CreatedAt
-  +DateTime UpdatedAt
-}
-
-class OrderItem {
-  +Guid Id
-  +string FoodName
-  +decimal UnitPrice
-  +int Quantity
-}
-
-class Delivery {
-  +Guid Id
-  +DateTime AssignedAt
-  +DateTime? PickedUpAt
-  +DateTime? DeliveredAt
-}
-
-Category "1" --> "*" Food
-Restaurant "1" --> "*" Food
-Passenger "1" --> "1" Wallet
-Passenger "1" --> "1" Cart
-Passenger "1" --> "*" Ticket
-Passenger "1" --> "*" Order
-Wallet "1" --> "*" Transaction
-Cart "1" --> "*" CartItem
-CartItem "*" --> "1" Food
-Train "1" --> "*" TrainStop
-Ticket "*" --> "1" Train
-Ticket --> TrainStop : FromStop
-Ticket --> TrainStop : ToStop
-Order "1" --> "*" OrderItem
-OrderItem "*" --> "1" Food
-Order --> Passenger
-Order --> Ticket
-Order --> Restaurant
-Order --> DeliveryPerson
-Order "1" --> "0..1" Delivery
-Delivery --> DeliveryPerson
 @enduml
+
+
+

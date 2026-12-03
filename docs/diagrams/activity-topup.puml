@@ -1,0 +1,25 @@
+@startuml RailbiteTopUpActivity
+title Railbite — Activity: Nạp tiền ví bằng QR
+
+start
+:Chọn số tiền (50k/100k/200k/500k hoặc nhập tay);
+if (Số tiền hợp lệ 10.000 - 10.000.000?) then (Không)
+  :Hiển thị lỗi validate;
+  stop
+else (Có)
+endif
+:Bấm "Tạo mã QR";
+:API tạo TopUpChallenge (hạn 5 phút)\ntrả về qrPayload;
+:App vẽ QR từ qrPayload;
+if (Người dùng xác nhận đã thanh toán?) then (Hủy)
+  :Reset mã QR;
+  stop
+else (Xác nhận)
+endif
+:API kiểm tra challenge (còn hạn, chưa dùng);
+:Trừ tiền? (Không - demo cộng tiền);
+:Cộng Wallet.Balance + tạo Transaction Credit;
+:Trả WalletDto mới;
+:App hiển thị số dư mới + lịch sử giao dịch;
+stop
+@enduml

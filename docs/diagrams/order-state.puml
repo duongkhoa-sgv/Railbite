@@ -1,0 +1,19 @@
+@startuml RailbiteOrderState
+title Railbite — Order Status State Machine
+
+[*] --> Pending : Passenger thanh toán\n(checkout tạo đơn)
+Pending --> Approved : Restaurant bấm "Xác nhận"
+Pending --> Cancelled : (chưa dùng)
+Approved --> OutForDelivery : Restaurant phân công shipper
+OutForDelivery --> Delivered : Shipper báo giao thành công
+OutForDelivery --> DeliveryFailed : Shipper báo giao thất bại (lần 1)
+DeliveryFailed --> OutForDelivery : Restaurant phân công lại
+DeliveryFailed --> Cancelled : Giao thất bại lần 2
+Delivered --> [*] : Tự xóa sau 10 ngày
+Cancelled --> [*] : Tự xóa sau 10 ngày
+
+note right of DeliveryFailed
+  Delivery.FailedAttempts tăng mỗi lần thất bại.
+  Đạt 2 lần -> đơn bị hủy tự động.
+end note
+@enduml

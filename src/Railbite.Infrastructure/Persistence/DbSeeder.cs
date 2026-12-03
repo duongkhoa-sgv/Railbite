@@ -67,7 +67,15 @@ public static class DbSeeder
             };
             db.Passengers.Add(passenger);
         }
+        if (!await db.Carts.AnyAsync(c => c.PassengerId == passenger.Id, ct))
+        {
+            db.Carts.Add(new Cart { PassengerId = passenger.Id });
+        }
 
+        if (!await db.Wallets.AnyAsync(w => w.PassengerId == passenger.Id, ct))
+        {
+            db.Wallets.Add(new Wallet { PassengerId = passenger.Id, Balance = 5000m });
+        }
         if (!await db.Categories.AnyAsync(ct))
         {
             var starters = new Category { Name = "Starters" };

@@ -99,6 +99,12 @@ class RoleHomePage extends StatelessWidget {
                   const SizedBox(height: 24),
                   if (role == 'Restaurant') ...[
                     FilledButton.icon(
+                      onPressed: () => context.push('/restaurant/orders'),
+                      icon: const Icon(Icons.receipt_long),
+                      label: const Text('Quản lý đơn hàng'),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
                       onPressed: () =>
                           context.push('/restaurant/delivery-persons'),
                       icon: const Icon(Icons.delivery_dining),

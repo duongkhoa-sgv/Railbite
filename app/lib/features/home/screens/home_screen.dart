@@ -53,6 +53,11 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('Railbite'),
         actions: [
           IconButton(
+            tooltip: 'Đơn hàng của tôi',
+            onPressed: () => context.push('/home/orders'),
+            icon: const Icon(Icons.receipt_long_outlined),
+          ),
+          IconButton(
             tooltip: 'Vé của tôi',
             onPressed: () => context.push('/home/tickets'),
             icon: const Icon(Icons.confirmation_number_outlined),

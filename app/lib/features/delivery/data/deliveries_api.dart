@@ -29,14 +29,14 @@ class DeliveriesApi {
   Future<List<Delivery>> getMyDeliveries() async {
     final response = await _dio.get<List<dynamic>>('$_basePath/my');
     return (response.data ?? const <dynamic>[])
-        .whereType>()
+        .whereType<Map<String, dynamic>>()
         .map(Delivery.fromJson)
         .toList();
   }
 
   Future<Delivery?> getByOrderId(String orderId) async {
     try {
-      final response = await _dio.get>(
+      final response = await _dio.get<Map<String, dynamic>>(
         '$_basePath/by-order/$orderId',
       );
       final data = response.data;
@@ -56,7 +56,7 @@ class DeliveriesApi {
     required String orderId,
     required String deliveryPersonId,
   }) async {
-    final response = await _dio.post>(
+    final response = await _dio.post<Map<String, dynamic>>(
       '$_basePath/assign',
       data: {
         'orderId': orderId,
@@ -70,7 +70,7 @@ class DeliveriesApi {
     required String deliveryId,
     required Object status,
   }) async {
-    final response = await _dio.patch>(
+    final response = await _dio.patch<Map<String, dynamic>>(
       '$_basePath/$deliveryId/status',
       data: {'status': status},
     );

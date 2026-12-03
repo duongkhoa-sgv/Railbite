@@ -52,6 +52,8 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('Railbite'),
         actions: [
+          IconButton(tooltip: 'Giỏ hàng', onPressed: () => context.push('/home/cart'), icon: const Icon(Icons.shopping_cart)),
+          IconButton(tooltip: 'Ví điện tử', onPressed: () => context.push('/home/wallet'), icon: const Icon(Icons.account_balance_wallet)),
           IconButton(
             tooltip: 'Đăng xuất',
             onPressed: () async {

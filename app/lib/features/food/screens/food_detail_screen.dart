@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
+import '../../cart/data/cart_wallet_api.dart';
 import '../../../core/widgets/state_views.dart';
 import '../data/foods_api.dart';
 import '../models/food.dart';
@@ -24,6 +26,18 @@ class FoodDetailScreen extends StatefulWidget {
 }
 class _FoodDetailScreenState extends State<FoodDetailScreen> {
   final _api = FoodsApi();
+  final _cart = CartWalletApi();
+  bool _busy = false;
+  Future<void> _add(Food food) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await _cart.add(food.id, 1);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã thêm vào giỏ hàng.')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Không xác nhận được thao tác. Kiểm tra giỏ hàng.')));
+    } finally { if (mounted) setState(() => _busy = false); }
+  }
   late Future<Food> _future;
   @override
   void initState() { super.initState(); _future = _api.getFood(widget.id); }
@@ -45,6 +59,9 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
         Text(food.isAvailable ? 'Đang phục vụ' : 'Tạm ngừng phục vụ'),
         const SizedBox(height: 16),
         Text(food.description ?? 'Chưa có mô tả.'),
+        const SizedBox(height: 16),
+        FilledButton(onPressed: _busy || !food.isAvailable ? null : () => _add(food), child: const Text('Thêm vào giỏ hàng')),
+        TextButton(onPressed: _busy ? null : () => context.push('/home/cart'), child: const Text('Xem giỏ hàng')),
       ]);
     }),
   );

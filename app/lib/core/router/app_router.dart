@@ -1,6 +1,9 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/cart/screens/cart_screen.dart';
+import '../../features/cart/screens/wallet_screen.dart';
+import '../../features/cart/screens/checkout_screen.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/auth/screens/passenger_login_screen.dart';
 import '../../features/auth/screens/staff_login_screen.dart';
@@ -69,6 +72,9 @@ GoRouter createRouter(AuthProvider auth) {
         path: '/home',
         builder: (context, state) => const HomeScreen(),
       ),
+      GoRoute(path: '/home/cart', builder: (context, state) => const CartScreen()),
+      GoRoute(path: '/home/wallet', builder: (context, state) => const WalletScreen()),
+      GoRoute(path: '/home/checkout', builder: (context, state) => const CheckoutScreen()),
       GoRoute(
         path: '/home/foods',
         builder: (context, state) => FoodScreen(stationName: state.uri.queryParameters['station']),

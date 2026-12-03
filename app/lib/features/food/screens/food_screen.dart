@@ -24,7 +24,7 @@ class _FoodScreenState extends State<FoodScreen> {
   void dispose() { _search.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Thực đơn')),
+    appBar: AppBar(title: const Text('Thực đơn'), actions: [IconButton(onPressed: () => context.push('/home/cart'), icon: const Icon(Icons.shopping_cart))]),
     body: Column(children: [
       Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (widget.stationName != null) Text('Ga đã chọn: ${widget.stationName}'),
